@@ -4,66 +4,76 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Input / Output Specification
 
-## Supported V1 input forms
+## V1 input
 
 ### Text
-
-- Accept direct literal text through the `text` command.
-- Encode the supplied text as UTF-8 bytes.
-- Process those bytes using the same pipeline as file input.
-- Reject an empty text value.
+- Accept literal text through the text command.
+- Encode supplied text as UTF-8 bytes.
+- Reject empty text before the progress bar starts.
 
 ### Individual file
+- Accept any file type and extension.
+- Read raw bytes without parsing or decoding the format.
+- Preserve byte order.
+- Never modify the source file.
+- Reject a zero-byte file before the progress bar starts.
 
-- Accept any file extension and file type.
-- Read raw file bytes; do not parse or decode the file format.
-- Preserve byte order exactly when constructing the logical bit stream.
-- Never alter the source file.
-- Reject a file with a size of zero bytes.
+## V2 directory input
 
-## Logical binary representation
+V2 accepts one directory per operation. See V2_DIRECTORY_SPECIFICATION.md for traversal and aggregation rules.
 
-Each input byte is interpreted as exactly eight bits. Bits are concatenated in input order with no separators. This is the logical representation; an implementation may use an efficient internal representation as long as it is semantically identical.
+Eligible file contents are read as raw bytes and concatenated directly in filesystem enumeration order. No filenames, paths, metadata, lengths, separators, headers, or padding are inserted. The aggregate is processed once by the same six-stage algorithm as V1.
 
-## Output path
+Zero-byte files are ignored. If no bytes remain after collection, reject the operation with:
 
-- The user supplies the output path using the required `--output` option in both text and file modes.
-- Extension: `.cypherfuckme`.
-- Content: BLAKE3-256 digest encoded as 64 lowercase hexadecimal characters.
-- The user may choose the output filename and directory.
-- The implementation must validate that the destination can be written.
+~~~text
+Empty input is not allowed.
+~~~
 
-Examples:
+No output file is created and no progress bar starts for empty effective input.
 
-```powershell
-cypherfuckme text "hello" --output "result.cypherfuckme"
-cypherfuckme file "C:\\path\\photo.png" --output "C:\\results\\photo.png.cypherfuckme"
-```
+## Output serialization
 
-## Existing output path
+- Extension: .cypherfuckme.
+- Content: exactly 64 lowercase hexadecimal characters representing the BLAKE3-256 digest.
+- Do not include source names, paths, metadata, headers, separators, or explanatory text.
+- No post-write digest recomputation or verification is required.
+- One output file is produced per operation, including one output for an entire V2 directory tree.
 
-If the requested output already exists, the user must choose one of the following:
+## Output path and naming
 
-- **Overwrite:** replace the existing file only after explicit confirmation.
-- **Skip:** perform no write and leave the existing file untouched.
-- **Rename:** generate the next available numbered filename, such as `result (1).cypherfuckme`, then increment the number until an unused path is found. Never overwrite an existing candidate.
+- Relative paths resolve from the Current Working Directory from which CFM was launched.
+- Create missing output directories, including nested directories.
+- If directory creation fails because of permission denial, disk error, or invalid path, show a clear error and stop the operation.
+- If the destination directory already exists, use it without asking.
+- Always force the .cypherfuckme extension: append it when no extension is supplied; replace any other extension.
+- V1 text default filename: output.cypherfuckme.
+- V1 file default filename: source filename with its extension replaced by .cypherfuckme.
+- V2 folder default filename: input directory name with .cypherfuckme.
+- V2 default output directory: Current Working Directory.
+- A user-supplied --output destination overrides the applicable default.
 
-The collision policy must be implemented safely so a file created between the existence check and write is not unintentionally overwritten.
+## Collision policy
 
-## Output content and source preservation
+Never overwrite an existing file. If the output file exists, show the V1 interactive menu:
+- Choose another location.
+- Skip.
+- Rename, then choose Custom Name or Fast Rename.
 
-- Write only the final 64-character lowercase BLAKE3-256 hexadecimal digest.
-- Do not append explanatory text or a newline unless explicitly specified by the final serialization contract.
-- The original input file remains unchanged.
-- Atomic-write behavior and metadata/permission policy are implementation details still to be specified.
+Custom Name accepts a filename only in the same output directory. If it collides, automatically use Fast Rename. Fast Rename selects the first unused numeric suffix, starting at (1). Every result keeps .cypherfuckme.
 
-## V2 directory behavior
+The same policy applies to the single aggregate V2 output file.
 
-Directory input is deferred. Before V2, decide:
-- One output per file versus one aggregate directory artifact.
-- Whether relative directory structure is mirrored.
-- Handling of empty directories.
-- Symlinks and filesystem boundaries.
-- Hidden/system files.
-- Permission failures and partial completion.
-- Filename collisions and deterministic traversal order.
+## Output permissions
+
+The output file is owned by the original user who launched CFM, not by the elevated root/administrator identity used internally.
+
+- Owner: read, write, and delete control.
+- Other users: read-only.
+- Linux: set ownership and file permissions so the invoking user owns the output and can read/write it; other users receive read permission only. Deletion is governed by containing-directory permissions, so file mode alone must not be represented as controlling deletion.
+- Windows: the invoking user owns the file and receives read/write/delete permissions; other users receive read-only permissions.
+- Opening and reading the output must not require administrator/root privileges.
+
+## Source preservation
+
+V1 source files and V2 source directory contents are read-only inputs. CFM must never modify, rename, delete, or overwrite source inputs.
