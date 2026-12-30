@@ -6,26 +6,34 @@ Project: Cypher Fuck Me (CFM)
 
 | Milestone | Scope | Status |
 |---|---|---|
-| Phase 1 | Documentation, scope, algorithm contract baseline, MIT license | In progress |
-| Phase 2 | Close algorithm and RNG ambiguities | Not started |
-| Phase 3 | Rust project foundation and CLI | Not started |
-| Phase 4 | Implement the six pipeline stages | Not started |
-| Phase 5 | Unit, integration, boundary, and acceptance tests | Not started |
+| Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
+| Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Documentation baseline recorded |
+| Phase 3 | Rust project foundation and CLI implementation | Not started; requires explicit implementation authorization |
+| Phase 4 | Implement the six transformation stages | Not started |
+| Phase 5 | Unit, integration, boundary, platform, and acceptance tests | Not started |
 | Phase 6 | V1 release | Not started |
-| Phase 7 | Directory and recursive processing (V2) | Deferred |
+| Phase 7 | V2 recursive directory support | Specification recorded; implementation not started |
+
+## Phase 2 completion criteria
+
+- V1 algorithm and random engine documented.
+- V1 CLI, output naming, collision, retry, cancellation, terminal, and progress behavior documented.
+- V2 traversal, symbolic links, aggregation, permissions, output ownership, retry, and progress documented.
+- README, architecture, test strategy, master plan, roadmap, and decision register aligned.
+- No implementation or executable tests performed.
 
 ## Release gates
 
 V1 must not be considered complete until:
-- All open decisions that affect output are resolved.
-- Each stage has approved test vectors.
-- RNG behavior and bounded sampling are tested.
+- All output-affecting decisions are reflected in implementation and tests.
+- Each stage has deterministic test vectors.
+- RNG bounded sampling is tested.
 - BLAKE3 output is checked against known vectors.
 - Text and file CLI flows pass integration tests.
 - Input files remain unchanged.
-- Output collision and error policies are tested.
+- Output naming, collision, retry, cancellation, and progress policies are tested.
 - User-facing documentation matches implemented behavior.
 
 ## V2 gate
 
-Directory processing begins only after V1 behavior is stable. V2 requires a separate specification for traversal, output layout, symlinks, permissions, and partial failures.
+V2 implementation must pass tests for recursive traversal, filesystem order, hidden files, empty inputs, symbolic-link boundaries and loops, duplicate link targets, output-directory exclusion, byte aggregation, permission elevation, output ownership, and full-operation retry.
