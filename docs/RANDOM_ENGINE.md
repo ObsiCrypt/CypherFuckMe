@@ -4,44 +4,43 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Random Engine
 
-## Approved library direction
+## Approved library
 
-CFM will use the Rust **`rand` crate** for random-number generation. The project must not depend on a crate named `random`. The exact crate version and API will be selected and pinned during the implementation phase.
-
-This decision replaces the earlier proposal to write a custom PRNG. CFM will not implement its own PRNG for V1.
+CFM uses the Rust rand crate. It must not depend on a crate named random and must not implement a custom PRNG for V1. The exact rand crate version and API are selected and pinned during implementation.
 
 ## Randomness consumers
 
-All random choices use the approved `rand`-based random source:
+| Consumer | Inclusive range | Rule |
+|---|---:|---|
+| Step One | floor(B/2)..=B | Select one N once per complete pipeline run and reuse it for every Step One pass. |
+| Step Four | 1..=9 | Redraw only when the generated digit equals the source digit. |
+| Step Five operation | 1..=6 | Independently select one of six operations for each digit. |
+| Step Five hex addition | 0..=15 | Interpret the selected value as hexadecimal 0 through F. |
 
-| Consumer | Required range | Usage |
-|---|---|---|
-| Step One | `floor(B/2)..=B` | Select one iteration count `N` once; reuse it for all Step One iterations. |
-| Step Four | `1..=9` | Select a replacement digit; redraw if it equals the digit being replaced. |
-| Step Five operation | `1..=6` | Independently select one of the six operations for every digit. |
-| Step Five hex addition | `0..=15` | Select the added value, interpreted as hexadecimal 0 through F. |
+All bounded choices must be uniformly distributed. Use the rand crate's supported bounded-range facilities rather than manual modulo reduction.
 
-## Selection rules
+## Retry behavior
 
-- Bounds shown above are inclusive.
-- Step Five operation selection is uniform: each of the six operations has probability 1/6 for each digit.
-- Step Four redraws only when the generated digit equals the current digit.
-- Step One generates exactly one `N` per input and does not generate a new count for each iteration.
-- Step Five hexadecimal values are uniformly selected from 0 through 15.
+A retry is a new complete operation attempt:
+- Revalidate the input and output configuration.
+- Re-scan and re-read all applicable input data.
+- Rebuild the input byte stream from the beginning.
+- Generate a fresh Step One iteration count and fresh Step Four/Step Five random choices.
+- Do not reuse partial intermediate results or random values from the failed attempt.
 
-Use the `rand` crate's supported bounded-range facilities rather than implementing modulo-based range reduction manually.
+A maximum of two attempts is permitted. After the second failed attempt, stop automatically.
 
-## Reproducibility and testing
+## Reproducibility and tests
 
 - Production runs use the library's normal random source and seed handling.
-- Tests must be able to inject deterministic values or a deterministic test RNG so every branch can be verified.
-- A test seed or deterministic test source must not silently become the production default.
-- The exact public seed/configuration interface, if any, is not part of the V1 user-facing CLI unless separately approved.
+- Tests inject deterministic values or a deterministic test RNG so every branch can be verified.
+- A test seed or deterministic test source must not become the production default.
+- No public seed/configuration CLI is approved by this decision baseline.
 
 ## Security note
 
-CFM's random values are transformation choices, not a security boundary. Do not describe the overall pipeline as encryption or claim that its randomness makes the output cryptographically secure. The selected `rand` APIs and their entropy behavior must be reviewed against the crate version chosen during implementation.
+Random values are transformation choices, not a security boundary. Do not describe CFM as encryption or claim that its randomness makes the output cryptographically secure.
 
 ## Implementation boundary
 
-No RNG code, dependency installation, or implementation is part of the documentation-only decision update. The dependency and API are to be pinned when the Rust implementation phase is authorized.
+No RNG code, dependency installation, or executable testing is part of this documentation phase.
