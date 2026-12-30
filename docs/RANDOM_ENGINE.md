@@ -4,43 +4,44 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Random Engine
 
-## Requirement
+## Approved library direction
 
-The current project constraint is to implement the random-number generation logic internally rather than relying on a ready-made general-purpose random-number library for the transformation decisions.
+CFM will use the Rust **`rand` crate** for random-number generation. The project must not depend on a crate named `random`. The exact crate version and API will be selected and pinned during the implementation phase.
 
-This requirement does not mean that a home-grown generator is automatically secure. The design must distinguish:
-- **Entropy source:** where an unpredictable seed originates.
-- **PRNG:** the algorithm that expands the seed into a stream of pseudorandom values.
-- **Sampling:** unbiased mapping from generated values to bounded ranges.
-- **Decision policy:** how random values select each operation.
+This decision replaces the earlier proposal to write a custom PRNG. CFM will not implement its own PRNG for V1.
 
 ## Randomness consumers
 
-1. Step One: select (N) uniformly or according to a yet-to-be-approved distribution over the inclusive range ([lfloor B/2floor,B]).
-2. Step Four: generate a digit in the range 1–9, redrawing when it equals the current digit.
-3. Step Five: choose one of six operations for each digit.
-4. Step Five hexadecimal addition: generate a value from 0 through 15.
+All random choices use the approved `rand`-based random source:
 
-## Open design decisions
+| Consumer | Required range | Usage |
+|---|---|---|
+| Step One | `floor(B/2)..=B` | Select one iteration count `N` once; reuse it for all Step One iterations. |
+| Step Four | `1..=9` | Select a replacement digit; redraw if it equals the digit being replaced. |
+| Step Five operation | `1..=6` | Independently select one of the six operations for every digit. |
+| Step Five hex addition | `0..=15` | Select the added value, interpreted as hexadecimal 0 through F. |
 
-- Which PRNG algorithm will be implemented?
-- Will the seed be obtained from the operating system's cryptographic entropy interface?
-- Is a custom PRNG mandatory, or is a standard-library/system entropy source allowed solely for seeding?
-- Must the generator be cryptographically secure, or is statistical pseudorandomness sufficient for this non-security transformation?
-- How are bounded values sampled without modulo bias?
-- Is one generator instance shared across the complete pipeline?
-- What is the seed lifecycle and error behavior?
-- Will an optional deterministic seed be supported for tests and reproducibility?
-- What probability distribution applies to Step Five's six choices?
+## Selection rules
 
-## Implementation constraints
+- Bounds shown above are inclusive.
+- Step Five operation selection is uniform: each of the six operations has probability 1/6 for each digit.
+- Step Four redraws only when the generated digit equals the current digit.
+- Step One generates exactly one `N` per input and does not generate a new count for each iteration.
+- Step Five hexadecimal values are uniformly selected from 0 through 15.
 
-- Never label an unreviewed custom PRNG cryptographically secure.
-- Do not use modulo reduction where it introduces unacceptable bias.
-- Keep the generator behind a narrow interface so it can be replaced without rewriting pipeline stages.
-- Tests must support deterministic injected values or a deterministic test generator.
-- Production entropy acquisition failure must be reported; do not silently fall back to a predictable seed.
+Use the `rand` crate's supported bounded-range facilities rather than implementing modulo-based range reduction manually.
 
-## Rust dependency direction
+## Reproducibility and testing
 
-A system entropy interface such as `getrandom` may be considered for obtaining seed material, while the PRNG and bounded sampling logic remain custom. This is a proposal, not an approved final dependency decision.
+- Production runs use the library's normal random source and seed handling.
+- Tests must be able to inject deterministic values or a deterministic test RNG so every branch can be verified.
+- A test seed or deterministic test source must not silently become the production default.
+- The exact public seed/configuration interface, if any, is not part of the V1 user-facing CLI unless separately approved.
+
+## Security note
+
+CFM's random values are transformation choices, not a security boundary. Do not describe the overall pipeline as encryption or claim that its randomness makes the output cryptographically secure. The selected `rand` APIs and their entropy behavior must be reviewed against the crate version chosen during implementation.
+
+## Implementation boundary
+
+No RNG code, dependency installation, or implementation is part of the documentation-only decision update. The dependency and API are to be pinned when the Rust implementation phase is authorized.
