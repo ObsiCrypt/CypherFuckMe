@@ -13,38 +13,47 @@ The initial product is a terminal command-line application named `cypherfuckme`.
 ### Text input
 
 ```powershell
-cypherfuckme text "hello hh19>/+"
+cypherfuckme text "hello hh19>/+" --output "result.cypherfuckme"
 ```
 
-The argument is treated as literal text and encoded as UTF-8 before processing.
+The argument is treated as literal text and encoded as UTF-8 before processing. The `--output` option is required to specify the result path.
 
 ### File input
 
 ```powershell
-cypherfuckme file "C:\path\image.png"
+cypherfuckme file "C:\\path\\image.png" --output "C:\\results\\image.cypherfuckme"
 ```
 
-The path identifies one file. The file is read as raw bytes regardless of its extension or file format.
+The path identifies one file. The file is read as raw bytes regardless of extension or file format. The `--output` option is required to specify the result path.
 
 ## Explicit mode selection
 
-The user must choose `text` or `file`. V1 does not attempt to guess whether an argument is a path or text.
+The user must choose `text` or `file`. V1 does not guess whether an argument is a path or text.
 
-## Planned command behavior
+## Validation and processing
 
-- Validate that the required argument is present.
-- Reject invalid or inaccessible file paths with a clear error.
+- Validate that the required input and `--output` arguments are present.
+- Reject empty text and zero-byte files with a clear error.
+- Reject invalid or inaccessible file paths.
 - Never modify the input file.
 - Run the complete transformation pipeline.
-- Write the resulting digest to a `.cypherfuckme` file.
+- Write the BLAKE3 digest to the specified output path.
 - Return a non-zero process exit code on failure.
 
-## CLI details pending
+## Output collision interaction
 
-- Exact argument parser and syntax for optional output path.
-- Text output filename.
-- Default output directory.
-- Overwrite/collision behavior.
+If the requested output path already exists, do not silently overwrite it. Present these choices:
+
+1. **Overwrite:** replace the existing output file after explicit user selection.
+2. **Skip:** do not write an output and finish without modifying the existing file.
+3. **Rename:** write to the next available numbered filename, preserving the extension. Example: `result.cypherfuckme`, `result (1).cypherfuckme`, `result (2).cypherfuckme`.
+
+Rename must check candidate paths and must never overwrite an existing file.
+
+## CLI details deferred
+
+- Exact prompt wording and non-interactive flags for collision handling.
+- Default output directory when a relative output path is supplied.
 - Whether stdin and piped input will be supported.
 - Quiet/verbose modes and structured logging.
 - Maximum input size and resource-limit options.
