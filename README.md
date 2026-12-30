@@ -6,23 +6,20 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation project.**
 
-> Status: Phase 1 — specification and documentation. Implementation has not started.
+> Status: Phase 2 — algorithm decisions recorded; implementation has not started.
 
-Cypher Fuck Me (CFM) is a command-line project that accepts text or a single file, transforms its byte representation through a sequence of bit, decimal, and randomized operations, then produces a BLAKE3 digest saved with the `.cypherfuckme` extension.
+Cypher Fuck Me (CFM) is a command-line application concept that accepts text or one arbitrary file, transforms its byte representation through a sequence of bit, decimal, and randomized operations, then writes a BLAKE3 digest to a `.cypherfuckme` file.
 
-CFM is deliberately **non-reversible**. It is not encryption, not a compression format, and not a replacement for a cryptographic password-hashing or authenticated-encryption scheme.
+CFM is deliberately **non-reversible**. It is not encryption, compression, or a replacement for cryptographic password hashing or authenticated encryption.
 
-## Project goals
+## Goals and scope
 
-- Provide a small, terminal-first tool.
-- Begin with text and individual files of arbitrary type.
-- Implement the initial application in Rust.
-- Keep each transformation stage isolated and testable.
-- Produce a deterministic BLAKE3 digest for a given final Step Five string.
-- Keep the pipeline intentionally lossy; recovery of original input is not a requirement.
-- Add directory and recursive processing in V2, not V1.
-
-## Current scope
+- Lightweight terminal-first application.
+- V1: direct text and one individual file of any type.
+- Rust implementation.
+- Isolated, testable transformation stages.
+- Intentionally lossy processing; original-data recovery is not a requirement.
+- V2: directory and recursive nested-directory processing.
 
 | Capability | V1 | V2 |
 |---|---:|---:|
@@ -30,46 +27,53 @@ CFM is deliberately **non-reversible**. It is not encryption, not a compression 
 | One arbitrary file as raw bytes | Yes | Yes |
 | `.cypherfuckme` output | Yes | Yes |
 | Directory input | No | Yes |
-| Recursive nested directories | No | Yes |
+| Recursive directories | No | Yes |
 
-## Pipeline overview
+## Transformation pipeline
 
-1. **Binary representation:** text is encoded as UTF-8 bytes; files are read as raw bytes. Each byte is logically represented by eight bits, concatenated without separators.
-2. **Step One — run transformation:** process maximal runs of identical bits and replace each run according to its length. Repeat a randomly selected number of iterations.
-3. **Step Two — binary to decimal:** split the resulting bit sequence into groups of up to eight bits, convert each group to decimal, and concatenate the decimal representations.
-4. **Step Three — decimal grouping:** split the decimal digit string into groups of three; divide each complete group by four using integer division; leave a shorter final group unchanged.
-5. **Step Four — digit substitution:** replace every digit with a newly generated digit from 1 through 9 that differs from the original.
-6. **Step Five — randomized symbol transformation:** independently choose one of six operations for each digit.
-7. **Step Six — digest:** hash the complete Step Five string with BLAKE3 and represent the 256-bit digest as 64 hexadecimal characters.
+1. **Binary representation:** text is encoded as UTF-8; files are read as raw bytes. Each byte is logically eight bits, concatenated without separators.
+2. **Step One — run transformation:** maximal runs of equal bits are reduced to one bit according to run length. One random iteration count is selected from the inclusive range `floor(B/2)..=B`, where `B` is the original bit count, and reused for all iterations.
+3. **Step Two — binary to decimal:** split into groups of up to eight bits, convert each group to decimal, and concatenate without separators. Do not pad a short final group.
+4. **Step Three — divide groups by four:** split the decimal string into groups of three digits; integer-divide complete groups by four and leave a short final group unchanged.
+5. **Step Four — digit replacement:** replace each digit with a random digit from 1 through 9 that differs from the original.
+6. **Step Five — per-digit random operation:** choose uniformly from six operations: keep, lowercase letter, uppercase letter, hexadecimal addition, delete, or prime replacement.
+7. **Step Six — digest:** hash the exact UTF-8 bytes of the Step Five string with BLAKE3-256 and write its 64-character lowercase hexadecimal representation.
 
-The exact normative rules and unresolved details are documented in [the algorithm specification](docs/ALGORITHM_SPECIFICATION.md).
+The normative details are in [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md).
+
+## Step Five mappings
+
+- Lowercase: `1→a` through `9→i`.
+- Uppercase: `1→A` through `9→I`.
+- Hex addition: add a random hexadecimal value from `0` to `F` to the digit's numeric value; encode the result as exactly two uppercase hexadecimal characters (for example, `7 + 4 = 11 decimal = 0B`).
+- Prime replacement: `1→7`, `2→13`, `3→17`, `4→19`, `5→23`, `6→29`, `7→31`, `8→37`, `9→41`.
 
 ## CLI concept
 
+Text input with an explicit output path:
+
 ```powershell
-cypherfuckme text "hello hh19>/+"
-cypherfuckme file "C:\path\image.png"
+cypherfuckme text "hello hh19>/+" --output "result.cypherfuckme"
 ```
 
-These commands describe the planned interface; no executable is provided in Phase 1.
+File input:
 
-## Output
-
-For a file input, the planned output name is:
-
-```text
-[original filename].cypherfuckme
+```powershell
+cypherfuckme file "C:\\path\\image.png" --output "C:\\results\\image.cypherfuckme"
 ```
 
-The output content is the final BLAKE3 hexadecimal digest. The output naming rule for direct text input and output collision behavior remain open decisions.
+The `text` and `file` modes are explicit; V1 does not guess whether an argument is text or a path. These commands describe the planned interface; no executable is provided yet.
 
-## Technology direction
+## Randomness
 
-- Language: Rust.
-- Initial interface: CLI / terminal.
-- BLAKE3: established digest implementation via the Rust `blake3` crate.
-- Files: Rust standard library filesystem APIs.
-- Randomness: custom PRNG logic is required by the current design constraint; secure entropy acquisition and PRNG construction must be specified before implementation. See [Random Engine](docs/RANDOM_ENGINE.md).
+The project will use the Rust `rand` crate (not a crate named `random`) for random-number generation. Bounded choices are inclusive where specified and uniformly selected. See [Random Engine](docs/RANDOM_ENGINE.md).
+
+## Input and output
+
+- Empty text and zero-byte files are rejected.
+- The output path is supplied by the user with `--output`.
+- If the output already exists, the user chooses **Overwrite**, **Skip**, or **Rename**. Rename finds the next available numbered name, such as `result (1).cypherfuckme`, without replacing an existing file.
+- File input is never modified.
 
 ## Documentation
 
@@ -86,9 +90,9 @@ The output content is the final BLAKE3 hexadecimal digest. The output naming rul
 - [Testing Strategy](docs/TESTING_STRATEGY.md)
 - [Contributing](CONTRIBUTING.md)
 
-## Important security note
+## Security note
 
-CFM is an experimental lossy transformation pipeline. Its random stages and BLAKE3 output do not make it a secure encryption system. Do not use it to protect confidential information or as a substitute for standard cryptographic protocols.
+CFM is an experimental lossy transformation pipeline. Randomized stages and a BLAKE3 digest do not make it an encryption system. Do not rely on CFM to protect confidential information.
 
 ## License
 
