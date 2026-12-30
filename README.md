@@ -4,76 +4,101 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Cypher Fuck Me (CFM)
 
-**A Rust-first, intentionally lossy data-transformation project.**
+**A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 2 — algorithm decisions recorded; implementation has not started.
+> Status: Phase 2 documentation baseline recorded. Source implementation has not started.
 
-Cypher Fuck Me (CFM) is a command-line application concept that accepts text or one arbitrary file, transforms its byte representation through a sequence of bit, decimal, and randomized operations, then writes a BLAKE3 digest to a `.cypherfuckme` file.
+CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
-CFM is deliberately **non-reversible**. It is not encryption, compression, or a replacement for cryptographic password hashing or authenticated encryption.
+CFM is deliberately **non-reversible**. It is not encryption, compression, or a secure data-protection mechanism.
 
-## Goals and scope
-
-- Lightweight terminal-first application.
-- V1: direct text and one individual file of any type.
-- Rust implementation.
-- Isolated, testable transformation stages.
-- Intentionally lossy processing; original-data recovery is not a requirement.
-- V2: directory and recursive nested-directory processing.
+## Version scope
 
 | Capability | V1 | V2 |
 |---|---:|---:|
 | Direct text input | Yes | Yes |
-| One arbitrary file as raw bytes | Yes | Yes |
-| `.cypherfuckme` output | Yes | Yes |
-| Directory input | No | Yes |
-| Recursive directories | No | Yes |
+| One arbitrary file, raw bytes | Yes | Yes |
+| One directory input | No | Yes |
+| Recursive nested-directory traversal | No | Yes |
+| Directory contents aggregated into one byte stream | No | Yes |
+| One final output file per operation | Yes | Yes |
+| Output extension | .cypherfuckme | .cypherfuckme |
+
+V2 directory processing creates **one output file for the entire selected directory tree**. It does not create one output per source file and does not reproduce the source directory tree in the output location.
 
 ## Transformation pipeline
 
-1. **Binary representation:** text is encoded as UTF-8; files are read as raw bytes. Each byte is logically eight bits, concatenated without separators.
-2. **Step One — run transformation:** maximal runs of equal bits are reduced to one bit according to run length. One random iteration count is selected from the inclusive range `floor(B/2)..=B`, where `B` is the original bit count, and reused for all iterations.
+1. **Input bytes:** text is encoded as UTF-8; files are read as raw bytes. Every byte represents exactly eight logical bits.
+2. **Step One — run transformation:** maximal runs of identical bits are each reduced to one bit. One random iteration count N is selected uniformly from floor(B/2) through B, inclusive, where B is the original bit count, and reused for every pass.
 3. **Step Two — binary to decimal:** split into groups of up to eight bits, convert each group to decimal, and concatenate without separators. Do not pad a short final group.
-4. **Step Three — divide groups by four:** split the decimal string into groups of three digits; integer-divide complete groups by four and leave a short final group unchanged.
-5. **Step Four — digit replacement:** replace each digit with a random digit from 1 through 9 that differs from the original.
-6. **Step Five — per-digit random operation:** choose uniformly from six operations: keep, lowercase letter, uppercase letter, hexadecimal addition, delete, or prime replacement.
-7. **Step Six — digest:** hash the exact UTF-8 bytes of the Step Five string with BLAKE3-256 and write its 64-character lowercase hexadecimal representation.
+4. **Step Three — groups of three:** split the decimal string into groups of up to three digits. Divide each complete three-digit group by four using integer division; leave a final one- or two-digit group unchanged.
+5. **Step Four — digit replacement:** replace each digit with a uniformly selected digit from 1 through 9 that differs from the original.
+6. **Step Five — random operation:** independently select one of six equally likely operations for each digit: keep, lowercase mapping, uppercase mapping, hexadecimal addition, delete, or prime replacement.
+7. **Step Six — digest:** hash the exact UTF-8 bytes of the Step Five string with BLAKE3-256. The output is 64 lowercase hexadecimal characters.
 
-The normative details are in [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md).
+See [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md) for the normative rules.
 
 ## Step Five mappings
 
-- Lowercase: `1→a` through `9→i`.
-- Uppercase: `1→A` through `9→I`.
-- Hex addition: add a random hexadecimal value from `0` to `F` to the digit's numeric value; encode the result as exactly two uppercase hexadecimal characters (for example, `7 + 4 = 11 decimal = 0B`).
-- Prime replacement: `1→7`, `2→13`, `3→17`, `4→19`, `5→23`, `6→29`, `7→31`, `8→37`, `9→41`.
+- Lowercase: 1→a through 9→i.
+- Uppercase: 1→A through 9→I.
+- Hex addition: add a uniformly selected hexadecimal value 0–F to the digit's numeric value; encode the sum as exactly two uppercase hexadecimal characters (7 + 4 = 11 decimal = 0B).
+- Prime replacement: 1→7, 2→13, 3→17, 4→19, 5→23, 6→29, 7→31, 8→37, 9→41.
 
 ## CLI concept
 
-Text input with an explicit output path:
+Text mode:
 
-```powershell
+~~~powershell
 cypherfuckme text "hello hh19>/+" --output "result.cypherfuckme"
-```
+~~~
 
-File input:
+File mode:
 
-```powershell
-cypherfuckme file "C:\\path\\image.png" --output "C:\\results\\image.cypherfuckme"
-```
+~~~powershell
+cypherfuckme file "C:\path\image.png" --output "C:\results\image.cypherfuckme"
+~~~
 
-The `text` and `file` modes are explicit; V1 does not guess whether an argument is text or a path. These commands describe the planned interface; no executable is provided yet.
+V2 folder mode:
+
+~~~powershell
+cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
+~~~
+
+The folder command accepts one directory and aggregates all eligible file bytes into one stream before running the same six-stage pipeline once.
 
 ## Randomness
 
-The project will use the Rust `rand` crate (not a crate named `random`) for random-number generation. Bounded choices are inclusive where specified and uniformly selected. See [Random Engine](docs/RANDOM_ENGINE.md).
+CFM uses the Rust rand crate. It does not use a crate named random and does not implement a custom PRNG for V1. Production randomness is separate from deterministic RNG injection used by tests. See [Random Engine](docs/RANDOM_ENGINE.md).
 
-## Input and output
+## Output and safety rules
 
-- Empty text and zero-byte files are rejected.
-- The output path is supplied by the user with `--output`.
-- If the output already exists, the user chooses **Overwrite**, **Skip**, or **Rename**. Rename finds the next available numbered name, such as `result (1).cypherfuckme`, without replacing an existing file.
-- File input is never modified.
+- The final output contains only the 64-character lowercase BLAKE3-256 digest.
+- The extension is always .cypherfuckme. If a supplied output name has another extension, that extension is replaced.
+- Existing output files are never overwritten.
+- Collision choices are Choose another location, Skip, or Rename. Rename offers Custom Name and Fast Rename; Fast Rename uses the first free numeric suffix such as (1), (2), and so on.
+- Relative output paths resolve from the process Current Working Directory.
+- Missing output directories are created automatically.
+- Original input files are never modified.
+- Empty text, zero-byte V1 files, and empty aggregate V2 input are rejected.
+- Ctrl+C cancels immediately; no retry is offered for user cancellation.
+- Terminal interaction is English-only. Colors are used only when supported.
+
+## V2 directory contract
+
+- Traverse recursively in filesystem enumeration order.
+- Process hidden files.
+- Ignore empty directories and zero-byte files.
+- Follow only symbolic links whose canonical targets remain inside the selected input directory.
+- Skip external symbolic links and symbolic-link loops.
+- Process a file again when it is reached through a separate internal symbolic-link path; do not deduplicate by file identity.
+- Concatenate eligible file raw bytes directly, without names, paths, metadata, headers, or separators.
+- Exclude the output directory from traversal using canonical paths.
+- Skip directories that remain inaccessible during traversal.
+- If a file-processing operation fails, stop the whole directory operation and apply the V1 retry policy.
+- Output is one file named after the input directory by default, placed in the Current Working Directory unless --output supplies another destination.
+
+The complete rules are in [V2 Directory Specification](docs/V2_DIRECTORY_SPECIFICATION.md).
 
 ## Documentation
 
@@ -84,15 +109,12 @@ The project will use the Rust `rand` crate (not a crate named `random`) for rand
 - [Random Engine](docs/RANDOM_ENGINE.md)
 - [CLI Specification](docs/CLI_SPECIFICATION.md)
 - [Input / Output Specification](docs/INPUT_OUTPUT_SPECIFICATION.md)
+- [V2 Directory Specification](docs/V2_DIRECTORY_SPECIFICATION.md)
 - [Project Structure](docs/PROJECT_STRUCTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Technical Decisions](docs/TECHNICAL_DECISIONS.md)
 - [Testing Strategy](docs/TESTING_STRATEGY.md)
 - [Contributing](CONTRIBUTING.md)
-
-## Security note
-
-CFM is an experimental lossy transformation pipeline. Randomized stages and a BLAKE3 digest do not make it an encryption system. Do not rely on CFM to protect confidential information.
 
 ## License
 
