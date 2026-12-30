@@ -4,9 +4,9 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Project Structure
 
-The following is the planned V1 layout. It is a design tree, not an assertion that source files already exist.
+The following is a planned layout, not a statement that source files already exist.
 
-```text
+~~~text
 CypherFuckMe/
 ├── README.md
 ├── LICENSE
@@ -19,6 +19,7 @@ CypherFuckMe/
 │   ├── RANDOM_ENGINE.md
 │   ├── CLI_SPECIFICATION.md
 │   ├── INPUT_OUTPUT_SPECIFICATION.md
+│   ├── V2_DIRECTORY_SPECIFICATION.md
 │   ├── PROJECT_STRUCTURE.md
 │   ├── ROADMAP.md
 │   ├── TECHNICAL_DECISIONS.md
@@ -29,7 +30,17 @@ CypherFuckMe/
 │   ├── input/
 │   │   ├── mod.rs
 │   │   ├── text.rs
-│   │   └── file.rs
+│   │   ├── file.rs
+│   │   └── directory.rs
+│   ├── directory/
+│   │   ├── mod.rs
+│   │   ├── traversal.rs
+│   │   ├── symlinks.rs
+│   │   └── aggregation.rs
+│   ├── permissions/
+│   │   ├── mod.rs
+│   │   ├── elevation.rs
+│   │   └── output_acl.rs
 │   ├── engine/
 │   │   ├── mod.rs
 │   │   ├── step1.rs
@@ -40,31 +51,40 @@ CypherFuckMe/
 │   │   └── step6.rs
 │   ├── random/
 │   │   └── mod.rs
+│   ├── progress/
+│   │   └── mod.rs
 │   └── output/
-│       └── mod.rs
+│       ├── mod.rs
+│       ├── naming.rs
+│       └── writer.rs
 └── tests/
     ├── algorithm/
     ├── cli/
+    ├── directory/
+    ├── permissions/
     └── integration/
-```
+~~~
 
 ## Module responsibilities
 
-- `main.rs`: process entry point and top-level error handling.
-- `cli.rs`: parse commands and dispatch modes.
-- `input/`: text encoding and raw file reading.
-- `engine/`: one module per transformation step.
-- `random/`: PRNG, seed acquisition abstraction, and bounded sampling.
-- `output/`: output naming, safe file creation, and digest serialization.
-- `tests/`: unit, integration, and end-to-end test coverage.
+- main.rs: process entry point and top-level error handling.
+- cli.rs: parse commands, dispatch modes, and manage prompts.
+- input/: text encoding and raw file reading.
+- directory/: recursive traversal, canonical symbolic-link checks, loop detection, and raw-byte aggregation.
+- permissions/: privilege preflight and output ownership/ACL handling.
+- engine/: one module per transformation stage.
+- random/: approved rand integration and bounded sampling abstraction.
+- progress/: V1-style global progress display.
+- output/: extension normalization, path resolution, collision handling, safe writing, and serialization.
+- tests/: algorithm, CLI, directory, permission, and end-to-end coverage.
 
-## Planned dependencies
+## Dependency direction
 
-- `blake3`: BLAKE3 digest implementation.
-- Rust standard library: filesystem, paths, I/O, and core types.
+- blake3: BLAKE3 digest implementation.
+- rand: approved random-number generation.
+- Rust standard library: filesystem, paths, process, I/O, and core types.
 - A CLI parser crate may be selected during implementation.
-- `getrandom`: candidate entropy interface for seed acquisition, subject to the RNG decision.
-- `walkdir`: V2 candidate only.
-- `rayon`: optional future parallelism; not required for V1.
+- A directory traversal helper crate may be evaluated during implementation; it must not bypass the specified canonical-path, loop, and boundary rules.
+- Platform-specific APIs may be required for elevation and output ACL/ownership.
 
-Dependency selection must be recorded in the technical decisions document before adding dependencies.
+Dependency versions and exact crates beyond rand and blake3 must be selected and recorded before implementation. This document does not authorize dependency installation or source creation.
