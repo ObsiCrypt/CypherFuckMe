@@ -4,51 +4,96 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Technical Decisions
 
-This file is the decision register. Accepted decisions form the current baseline. Open items must be resolved before the relevant implementation or release.
+Accepted decisions form the current contract. V2 inherits V1 behavior for shared concerns unless a V2-specific decision below explicitly specializes it.
 
-| ID | Topic | Decision | Status |
-|---|---|---|---|
-| CFM-001 | Project name | Cypher Fuck Me (CFM) | Accepted |
-| CFM-002 | Output extension | `.cypherfuckme` | Accepted |
-| CFM-003 | Initial language | Rust | Accepted |
-| CFM-004 | Initial interface | CLI / terminal | Accepted |
-| CFM-005 | V1 input | Direct text and one arbitrary file | Accepted |
-| CFM-006 | V2 input | Directory and recursive processing | Deferred |
-| CFM-007 | File bytes | Process raw bytes, independent of file format | Accepted |
-| CFM-008 | Text bytes | UTF-8 encoding | Accepted |
-| CFM-009 | Step One count | Select one uniformly random `N` in inclusive range `floor(B/2)..=B`; reuse it for all iterations | Accepted |
-| CFM-010 | Step Two grouping | Up to 8 bits per group; no final padding | Accepted |
-| CFM-011 | Step Three grouping | Groups of 3; complete groups integer-divided by 4; short final group unchanged | Accepted |
-| CFM-012 | Step Four | Replace each digit with a different uniformly selected digit 1–9 | Accepted |
-| CFM-013 | Step Five operations | Six operations selected independently and uniformly using integer range 1–6 | Accepted |
-| CFM-014 | Step Six | BLAKE3-256, 64-character lowercase hexadecimal output | Accepted |
-| CFM-015 | Recoverability | Original input recovery is not required | Accepted |
-| CFM-016 | License | MIT | Accepted |
-| CFM-017 | Copyright holder | ObsiCrypt (Montassar ben Moussa ben Mouhamed Marzouki) | Accepted |
-| CFM-018 | Step Five hex-add encoding | Add random hex value 0–F to digit value; encode sum as exactly two uppercase hexadecimal characters | Accepted |
-| CFM-019 | Step Five prime mapping | 1→7, 2→13, 3→17, 4→19, 5→23, 6→29, 7→31, 8→37, 9→41 | Accepted |
-| CFM-020 | Step Five distribution | Uniform 1/6 probability for each operation, independently per digit | Accepted |
-| CFM-021 | RNG library | Use Rust `rand` crate; do not use a crate named `random`; no custom PRNG for V1 | Accepted |
-| CFM-022 | Empty input | Reject empty text and zero-byte files before processing | Accepted |
-| CFM-023 | Text output name | User supplies output path with `--output` | Accepted |
-| CFM-024 | Output destination | User supplies output path with `--output` for text and file modes | Accepted |
-| CFM-025 | Collision policy | Prompt for Overwrite, Skip, or Rename; Rename adds the next available numeric suffix | Accepted |
-| CFM-026 | Step Five hash input | UTF-8 bytes of the exact Step Five string | Accepted |
-| CFM-027 | Step Four bounded sampling | Uniform random integer from 1 through 9, inclusive; redraw on equality | Accepted |
-| CFM-028 | Step One bound sampling | Uniform random integer from `floor(B/2)` through `B`, inclusive, selected once | Accepted |
+| ID | Topic | Accepted decision |
+|---|---|---|
+| CFM-001 | Project name | Cypher Fuck Me (CFM) |
+| CFM-002 | Output extension | .cypherfuckme |
+| CFM-003 | Language | Rust |
+| CFM-004 | Interface | Terminal CLI |
+| CFM-005 | V1 inputs | Direct text and one arbitrary individual file |
+| CFM-006 | V2 input | One directory per operation, recursively traversed |
+| CFM-007 | File input | Raw bytes, independent of file format |
+| CFM-008 | Text input | UTF-8 bytes |
+| CFM-009 | Step One count | Select one uniform N in inclusive floor(B/2)..=B and reuse for every pass |
+| CFM-010 | Step Two | Groups of up to 8 bits; no padding of final group |
+| CFM-011 | Step Three | Groups of 3 digits; complete groups integer-divided by 4; short final group unchanged |
+| CFM-012 | Step Four | Replace each digit with a different uniform digit 1–9 |
+| CFM-013 | Step Five | Six operations selected independently and uniformly using 1–6 |
+| CFM-014 | Step Six | BLAKE3-256, 64 lowercase hexadecimal characters |
+| CFM-015 | Recoverability | Original input recovery is not supported |
+| CFM-016 | License | MIT |
+| CFM-017 | Copyright | ObsiCrypt (Montassar ben Moussa ben Mouhamed Marzouki) |
+| CFM-018 | Hex-add encoding | Add random hex value 0–F and encode sum as exactly two uppercase hex characters |
+| CFM-019 | Prime mapping | 1→7, 2→13, 3→17, 4→19, 5→23, 6→29, 7→31, 8→37, 9→41 |
+| CFM-020 | Step Five distribution | Each of six operations has probability 1/6 per digit |
+| CFM-021 | RNG library | Use Rust rand crate; no crate named random; no custom PRNG for V1 |
+| CFM-022 | Empty V1 input | Reject empty text and zero-byte individual files |
+| CFM-023 | V1 output path | Use the V1 --output contract |
+| CFM-024 | Extension normalization | Always append or force .cypherfuckme; replace any other extension |
+| CFM-025 | Collision policy | Choose another location, Skip, or Rename; never overwrite |
+| CFM-026 | Step Five hash input | Exact UTF-8 bytes of Step Five string |
+| CFM-027 | Step Four sampling | Uniform 1–9; redraw on equality |
+| CFM-028 | Step One sampling | Uniform floor(B/2)..=B, selected once |
+| CFM-029 | Collision prompt | A Choose another location; B Skip; C Rename |
+| CFM-030 | Rename modes | Custom Name or Fast Rename; a colliding custom name falls back automatically to Fast Rename |
+| CFM-031 | Fast Rename | First free numeric suffix in parentheses: (1), (2), etc. |
+| CFM-032 | Relative paths | Resolve relative output paths from Current Working Directory |
+| CFM-033 | Output directories | Create missing output directories, including nested paths; fail clearly if creation fails |
+| CFM-034 | V1 text default name | output.cypherfuckme |
+| CFM-035 | V1 file default name | Source filename with extension replaced by .cypherfuckme |
+| CFM-036 | V2 default name/location | Input directory name plus .cypherfuckme in Current Working Directory |
+| CFM-037 | Success report | Keep progress at 100%; show V1 success message and full output path |
+| CFM-038 | Retry | Maximum two attempts; retry the entire operation with fresh random values |
+| CFM-039 | Retry validation | Revalidate inputs/output, recreate missing output directory, recheck collision, restart progress at 0% |
+| CFM-040 | Cancellation | Ctrl+C immediately cancels, prints Operation cancelled by user., exits 1, and does not retry |
+| CFM-041 | Exit codes | 0 success; 1 failure or cancellation |
+| CFM-042 | Interactive input | Case-insensitive single-character menu choice; trim whitespace; invalid/empty input re-prompts |
+| CFM-043 | Terminal language | All terminal prompts and messages are English |
+| CFM-044 | Terminal colors | Green success, red error, yellow warning, cyan information; plain-text fallback |
+| CFM-045 | Progress display | One 20-character bar, two-decimal percentage, Unicode/ASCII fallback, one-line carriage-return updates |
+| CFM-046 | Progress behavior | Always display, instant updates, no step label, retain 100% on success, hide on failure, restart at 0% on retry |
+| CFM-047 | Progress scope | Include input preparation/read, algorithm, and output writing; V2 uses one global bar for the complete folder operation |
+| CFM-048 | V2 traversal order | Filesystem enumeration order; no alphabetical or random sorting |
+| CFM-049 | V2 recursion | Traverse all nested directories recursively |
+| CFM-050 | Empty directories | Ignore; do not reproduce them |
+| CFM-051 | Hidden files | Process hidden files like ordinary files |
+| CFM-052 | V2 symbolic links | Follow only links whose canonical targets remain within the canonical input root |
+| CFM-053 | Symbolic-link loops | Detect and skip the loop-causing link; continue |
+| CFM-054 | External symbolic links | Ignore links resolving outside the input root |
+| CFM-055 | Duplicate link targets | Process each encountered path independently; do not deduplicate by file identity |
+| CFM-056 | V2 output model | Aggregate all eligible file bytes and produce one output file for the entire directory tree |
+| CFM-057 | Aggregation | Direct raw-byte concatenation in filesystem order; no separators or metadata |
+| CFM-058 | Empty V2 files | Ignore zero-byte files; reject if aggregate is empty |
+| CFM-059 | V2 output content | Same V1 algorithm and 64-character lowercase BLAKE3 output |
+| CFM-060 | V2 output tree | Flat single-file result; do not mirror directories or emit per-file outputs |
+| CFM-061 | V2 output exclusion | Exclude output directory using canonical path, including internal symlink access |
+| CFM-062 | V2 permission preflight | Request Administrator/Root once before processing if required |
+| CFM-063 | Elevation refusal | Display error and exit immediately with code 1; no retry or partial continuation |
+| CFM-064 | Elevated scope | Retain full elevated process privileges until exit; scope is not limited to input/output paths |
+| CFM-065 | Inaccessible directories | Skip directories still inaccessible during traversal and continue |
+| CFM-066 | File-processing failure | Stop the whole folder operation and use the V1 full-operation retry policy |
+| CFM-067 | Output ownership | Original invoking user owns output, even when processing is elevated |
+| CFM-068 | Output access | Owner has read/write/delete control; other users read-only; output opens without elevation |
+| CFM-069 | V2 output default | Current Working Directory; input directory basename |
+| CFM-070 | V2 command | folder subcommand |
+| CFM-071 | Post-write verification | No additional digest verification after successful output write |
+| CFM-072 | Folder success summary | Same V1 success message and full path; no separate file-count/byte-count summary |
 
-## Remaining implementation decisions
+## Supersession and interpretation
 
-The eight Q&A decisions above are closed. The following implementation details remain open and must not be silently presented as user-approved algorithm changes:
+- The final collision policy (CFM-025 and CFM-029 through CFM-031) supersedes any earlier draft that offered Overwrite.
+- The final V2 aggregation model (CFM-056 through CFM-060) supersedes earlier draft language about per-file output files, flat output directories, or mirroring source folders.
+- The final output ownership decision (CFM-067 and CFM-068) means the original invoking user owns the output; it is not left owned by root merely because elevation was used.
+- V1 decisions automatically apply to V2 for shared behavior unless a V2-specific decision explicitly states otherwise.
 
-- Exact `rand` crate version and API selection.
-- Exact collision prompt wording and non-interactive behavior.
-- Default directory semantics for relative output paths.
-- Safe atomic output-write strategy and race handling.
-- Maximum input size and resource limits.
-- Whether output serialization includes a trailing newline.
-- Exact CLI parser crate and help/error presentation.
+## Implementation details not yet selected
 
-## Change policy
-
-Any change to an accepted algorithm decision must be recorded here and reflected in the relevant specification, README summary, and test vectors. Implementation must not silently resolve an open algorithm decision.
+These are implementation choices, not open user-facing behavior:
+- Exact rand crate version and API.
+- Exact CLI parser crate.
+- Safe atomic output-write mechanism and cleanup of temporary artifacts.
+- Platform-specific privilege-elevation implementation.
+- Platform-specific ACL/ownership APIs needed to realize the accepted output permissions.
+- Exact internal progress-weight calculation for I/O stages while preserving the approved V1 progress behavior.
