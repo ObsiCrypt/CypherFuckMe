@@ -32,7 +32,10 @@ impl PreparedFile {
                 return Err("Operation cancelled by user.".to_owned());
             }
             let count = self.file.read(&mut buffer).map_err(|error| {
-                format!("Could not read input file '{}': {error}", self.path.display())
+                format!(
+                    "Could not read input file '{}': {error}",
+                    self.path.display()
+                )
             })?;
             if count == 0 {
                 break;
