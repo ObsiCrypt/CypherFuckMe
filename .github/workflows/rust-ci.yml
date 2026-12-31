@@ -9,42 +9,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  format:
-    name: Format and lock Rust sources
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - name: Generate dependency lockfile
-        run: cargo generate-lockfile
-      - name: Apply Rust formatting on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cargo fmt --all
-      - name: Commit lockfile and formatting changes
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          if ! git diff --quiet || [ -f Cargo.lock ] && ! git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -u
-            git add Cargo.lock
-            git commit -m "Format Rust sources and lock dependencies"
-            git push
-          fi
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
   validate:
     name: Validate on ${{ matrix.os }}
-    needs: format
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -53,8 +22,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.sha }}
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
         with:
