@@ -69,7 +69,7 @@ Phase 3 has no remaining acceptance items. The initial V2 directory collector ex
 
 ## Phase 6 — V1 release
 
-**Status: blocked on Phase 4 and Phase 5 acceptance.**
+**Status: release automation prepared; publication is blocked on Phase 4/5 acceptance and the matching Cargo-version tag.**
 
 - Finalize CLI help and user documentation.
 - Publish source and release artifacts.
