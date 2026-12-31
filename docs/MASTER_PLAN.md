@@ -20,32 +20,27 @@ The user's decisions for V1 and V2-specific behavior are captured in the decisio
 
 ## Phase 3 — Rust foundation
 
-**Status: in progress.**
+**Status: completed.**
 
 Completed:
-- Created the Cargo package manifest and initial Rust module layout.
-- Declared `rand`, `blake3`, and `ctrlc` dependencies.
-- Implemented parsing for the approved V1 `text` and `file` command forms.
-- Implemented UTF-8 text-to-byte preparation and raw-byte file reading.
-- Added initial unit tests for CLI parsing and input preparation.
-- Added a production random source using the approved `rand` crate and an injectable scripted source for tests.
-- Implemented the six-stage transformation pipeline, including BLAKE3-256 digest generation.
-- Added initial deterministic tests for bit conversion, run reduction, decimal conversion, division groups, digit replacement, Step Five operations, and primality.
-- Implemented a fixed-width terminal progress renderer and six-stage progress callbacks.
-- Added complete-operation retry orchestration with a maximum of two attempts.
-- Retry re-runs input preparation, output path checks, the full algorithm, and output writing; each attempt creates a fresh production RNG.
-- Moved output-directory creation and collision resolution before progress initialization.
-- Added Ctrl+C signal registration and cooperative cancellation checks in long-running transformation loops.
-- Added a deterministic cancellation test and corrected the Step Five hexadecimal-addition test expectation.
+- Created the Cargo package, committed Cargo.lock, and established the Rust module layout.
+- Added cross-platform GitHub Actions validation for Ubuntu and Windows.
+- Implemented the V1 text/file CLI parser and the initial V2 folder command parser.
+- Implemented UTF-8 text preparation, raw-byte file reading, and empty-input rejection.
+- Implemented production rand 0.9 inclusive uniform sampling and deterministic scripted RNG support for tests.
+- Implemented all six transformation stages and BLAKE3-256 digest generation.
+- Added cancellation checks inside long-running stages and between stages.
+- Implemented output extension normalization, nested parent-directory creation, create-new collision-safe writes, and partial-output cleanup.
+- Implemented Unix 0644 output permissions and Windows read/write/delete owner plus read-only Everyone ACL handling.
+- Implemented the collision menu, Custom Name/Fast Rename behavior, and post-preflight collision-race re-entry without rerunning the transformation.
+- Implemented a fixed-width progress renderer with two-decimal percentages and Unicode/ASCII fallback.
+- Implemented the maximum-two-attempt full-operation retry policy with input revalidation, output revalidation, fresh random values, and progress restart.
+- Made Ctrl+C cancellation responsive while waiting for interactive terminal input on Windows and Unix; cancellation exits without retry.
+- Added capability-aware semantic terminal colors with plain-text fallback.
+- Added deterministic unit tests, BLAKE3 known-vector verification, directory traversal unit tests, and V1 CLI integration tests.
+- Verified formatting, compilation, all tests, and Clippy on both Ubuntu and Windows through GitHub Actions.
 
-Remaining:
-- Improve and verify Ctrl+C behavior while blocked in interactive terminal input on all target platforms.
-- Handle output-file collision races between preflight and atomic creation by re-entering collision resolution without unnecessary work where feasible.
-- Complete platform-specific output permission enforcement, including Windows ACL behavior.
-- Validate and harden the connected V1 CLI flow.
-- Build and run formatting, compilation, and tests in a suitable Rust environment.
-
-The retry and error-handling flow is implemented in source. Input is re-prepared on every attempt, output collisions are resolved before the progress bar starts, and a retry starts a fresh transformation with a new random source. Ctrl+C sets a cancellation flag, which the engine checks during Step One, Step Four, Step Five, and between stages. Platform behavior and compilation remain unverified. No Cargo build or test execution has been performed in this environment.
+Phase 3 has no remaining acceptance items. The initial V2 directory collector exists, but the full V2 contract remains a separate later phase.
 
 ## Phase 4 — Pipeline validation and hardening
 
@@ -68,7 +63,9 @@ Validate Steps One through Six against the normative specification with determin
 
 ## Phase 7 — V2 directory support
 
-Implement the separately specified V2 contract:
+**Status: initial source implementation started; full V2 implementation remains incomplete.**
+
+The current folder command and recursive collector are an initial implementation only. Implement and validate the complete separately specified V2 contract:
 - One directory input per operation.
 - Recursive traversal in filesystem order.
 - Hidden-file inclusion, empty-file handling.
