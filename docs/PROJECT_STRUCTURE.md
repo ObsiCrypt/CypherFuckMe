@@ -4,12 +4,16 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Project Structure
 
-This is the current repository structure after implementing the V1 CLI/input, transformation, and initial output layers. Some planned modules are not yet present and will be added in later implementation steps.
+This is the current repository structure after the Phase 3 Rust foundation and the initial V2 directory-collection work.
 
 ~~~text
 CypherFuckMe/
+├── .github/
+│   └── workflows/
+│       └── rust-ci.yml
 ├── .gitignore
 ├── Cargo.toml
+├── Cargo.lock
 ├── README.md
 ├── LICENSE
 ├── CONTRIBUTING.md
@@ -26,47 +30,54 @@ CypherFuckMe/
 │   ├── ROADMAP.md
 │   ├── TECHNICAL_DECISIONS.md
 │   └── TESTING_STRATEGY.md
-└── src/
-    ├── main.rs
-    ├── cli.rs
-    ├── input/
-    │   ├── mod.rs
-    │   ├── text.rs
-    │   └── file.rs
-    ├── engine/
-    │   └── mod.rs
-    ├── random/
-    │   └── mod.rs
-    ├── progress/
-    │   └── mod.rs
-    └── output/
-        └── mod.rs
+├── src/
+│   ├── main.rs
+│   ├── cli.rs
+│   ├── terminal.rs
+│   ├── input/
+│   │   ├── mod.rs
+│   │   ├── text.rs
+│   │   ├── file.rs
+│   │   └── directory.rs
+│   ├── engine/
+│   │   └── mod.rs
+│   ├── random/
+│   │   └── mod.rs
+│   ├── progress/
+│   │   └── mod.rs
+│   └── output/
+│       └── mod.rs
+└── tests/
+    └── v1_cli.rs
 ~~~
 
 ## Current module responsibilities
 
-- main.rs: parses V1 commands, prepares input, runs the transformation, writes the digest, and handles output collisions.
-- cli.rs: parses the approved V1 text/file command forms and validates required arguments.
-- input/: UTF-8 text preparation and raw file-byte reading, including empty-input rejection.
-- engine/: implements all six transformation stages and BLAKE3-256 digest generation.
-- random/: production rand-backed uniform inclusive-range sampling and a scripted source for deterministic tests.
-- progress/: V1-style global progress display; not yet implemented.
-- output/: extension normalization, path resolution, parent creation, create-new digest writing, and collision-safe file creation.
+- main.rs: command orchestration, two-attempt retry policy, collision handling, progress integration, and cooperative Ctrl+C cancellation.
+- cli.rs: standard-library parser for the approved V1 text/file forms and the initial V2 folder form.
+- terminal.rs: semantic terminal colors with terminal-capability, NO_COLOR, and plain-text fallback handling.
+- input/text.rs: UTF-8 text preparation and empty-input rejection.
+- input/file.rs: raw-byte file reading and zero-byte rejection.
+- input/directory.rs: initial V2 recursive raw-byte collection, hidden-file inclusion, canonical symbolic-link boundary checks, loop avoidance, and output exclusion.
+- engine/: six transformation stages, cancellation checks, and BLAKE3-256 digest generation.
+- random/: production rand-backed inclusive uniform sampling and a scripted deterministic test source.
+- progress/: fixed-width progress rendering and stage-completion updates.
+- output/: extension normalization, path resolution, parent creation, create-new digest writing, collision safety, and Unix/Windows output permissions.
+- tests/v1_cli.rs: end-to-end tests for text mode, raw-file mode, empty text rejection, and collision Skip behavior.
 
-## Planned later modules
+## Deferred implementation
 
-- directory/: V2 recursive traversal, canonical symbolic-link checks, loop detection, and raw-byte aggregation.
-- permissions/: privilege preflight and output ownership/ACL handling.
-- engine/step1.rs through step6.rs: optional future extraction of the current stage functions into isolated modules.
-- output/naming.rs and output/writer.rs: dedicated output concerns.
-- tests/: algorithm, CLI, directory, permission, and end-to-end coverage.
+- V2 privilege preflight/elevation and original-invoker ownership restoration.
+- Full V2 progress accounting during directory enumeration and aggregation.
+- V2 end-to-end acceptance tests for every traversal, permission, and retry edge case.
+- Optional extraction of individual algorithm stages into separate modules.
 
 ## Dependencies
 
-- blake3: BLAKE3-256 digest implementation; integrated in the transformation pipeline.
-- rand: approved random-number generation; integrated through RandomSource.
-- Rust standard library: filesystem, paths, process, I/O, and core types.
-- No CLI parser dependency has been added; the current parser uses the standard library.
-- Platform-specific APIs may be required for elevation and output ACL/ownership.
-
-The Cargo manifest currently declares `rand` 0.9 and `blake3` 1.x. Exact resolved versions and the Cargo.lock file will be established by a Cargo build in the implementation environment.
+- blake3: BLAKE3-256 digest implementation.
+- rand: production random-number generation; manifest requirement 0.9.
+- ctrlc: Ctrl+C signal handling.
+- Rust standard library: CLI argument parsing, filesystem, paths, process, I/O, channels, and terminal capability detection.
+- No external CLI parser dependency is used.
+- Windows output ACLs use the Windows inbox whoami and icacls utilities; Unix file permissions use standard-library permission APIs.
+- Cargo.lock records the resolved dependency graph for reproducible builds.
