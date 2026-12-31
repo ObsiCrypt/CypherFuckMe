@@ -201,7 +201,7 @@ fn zero_byte_file_is_rejected_without_creating_output_or_progress() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start CFM");
-    child.stdin.take().unwrap().write_all(b"B\\n").unwrap();
+    child.stdin.take().unwrap().write_all(b"B\n").unwrap();
     let output = child.wait_with_output().expect("wait for CFM");
 
     assert_eq!(output.status.code(), Some(1));
@@ -438,7 +438,7 @@ fn missing_input_can_be_retried_after_the_source_becomes_available() {
     }
 
     fs::write(&source, [0x41, 0x42, 0x43]).unwrap();
-    child.stdin.take().unwrap().write_all(b"A\\n").unwrap();
+    child.stdin.take().unwrap().write_all(b"A\n").unwrap();
     let status = child.wait().expect("wait for CFM");
     reader.join().expect("stdout reader should finish");
     while let Ok(byte) = receiver.try_recv() {
@@ -520,7 +520,7 @@ fn second_failed_attempt_stops_without_a_third_retry_prompt() {
         }
     }
 
-    child.stdin.take().unwrap().write_all(b"A\\n").unwrap();
+    child.stdin.take().unwrap().write_all(b"A\n").unwrap();
     let status = child.wait().expect("wait for CFM");
     reader.join().expect("stdout reader should finish");
     while let Ok(byte) = receiver.try_recv() {
@@ -591,7 +591,10 @@ fn ctrl_c_cancels_while_waiting_at_retry_prompt_without_retry() {
     }
 
     assert_eq!(status.code(), Some(1));
-    assert!(captured.contains("Operation cancelled by user."));
+    assert!(
+        captured.contains("Operation cancelled by user."),
+        "CFM output: {captured}"
+    );
     assert_eq!(captured.matches("Choose an option: ").count(), 1);
     assert!(!directory.join("result.cypherfuckme").exists());
     fs::remove_dir_all(directory).unwrap();
