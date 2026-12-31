@@ -17,37 +17,64 @@ pub fn transform<R: RandomSource>(
 pub fn transform_with_progress<R, F>(
     input: &[u8],
     random: &mut R,
-    mut on_stage_complete: F,
+    on_stage_complete: F,
 ) -> Result<String, String>
 where
     R: RandomSource,
     F: FnMut(usize),
+{
+    transform_with_progress_and_cancel(input, random, on_stage_complete, || false)
+}
+
+/// Variant that checks cancellation within potentially long-running stages.
+pub fn transform_with_progress_and_cancel<R, F, C>(
+    input: &[u8],
+    random: &mut R,
+    mut on_stage_complete: F,
+    mut is_cancelled: C,
+) -> Result<String, String>
+where
+    R: RandomSource,
+    F: FnMut(usize),
+    C: FnMut() -> bool,
 {
     if input.is_empty() {
         return Err("Empty input is not allowed.".to_owned());
     }
 
     let bits = bytes_to_bits(input);
+    check_cancelled(&mut is_cancelled)?;
 
-    let step_one_result = step_one(bits, random);
+    let step_one_result = step_one(bits, random, &mut is_cancelled)?;
     on_stage_complete(1);
 
     let decimal = step_two(&step_one_result);
+    check_cancelled(&mut is_cancelled)?;
     on_stage_complete(2);
 
     let divided = step_three(&decimal);
+    check_cancelled(&mut is_cancelled)?;
     on_stage_complete(3);
 
-    let replaced = step_four(&divided, random);
+    let replaced = step_four(&divided, random, &mut is_cancelled)?;
     on_stage_complete(4);
 
-    let randomized = step_five(&replaced, random);
+    let randomized = step_five(&replaced, random, &mut is_cancelled)?;
     on_stage_complete(5);
 
+    check_cancelled(&mut is_cancelled)?;
     let digest = blake3::hash(randomized.as_bytes()).to_hex().to_string();
     on_stage_complete(6);
 
     Ok(digest)
+}
+
+fn check_cancelled<C: FnMut() -> bool>(is_cancelled: &mut C) -> Result<(), String> {
+    if is_cancelled() {
+        Err("Operation cancelled by user.".to_owned())
+    } else {
+        Ok(())
+    }
 }
 
 fn bytes_to_bits(input: &[u8]) -> Vec<u8> {
@@ -60,15 +87,20 @@ fn bytes_to_bits(input: &[u8]) -> Vec<u8> {
     bits
 }
 
-fn step_one<R: RandomSource>(mut bits: Vec<u8>, random: &mut R) -> Vec<u8> {
+fn step_one<R: RandomSource, C: FnMut() -> bool>(
+    mut bits: Vec<u8>,
+    random: &mut R,
+    is_cancelled: &mut C,
+) -> Result<Vec<u8>, String> {
     let original_bit_count = bits.len();
     let iterations = random.range_usize(original_bit_count / 2, original_bit_count);
 
     for _ in 0..iterations {
+        check_cancelled(is_cancelled)?;
         bits = reduce_runs_once(&bits);
     }
 
-    bits
+    Ok(bits)
 }
 
 fn reduce_runs_once(bits: &[u8]) -> Vec<u8> {
@@ -125,9 +157,14 @@ fn step_three(decimal: &str) -> String {
     output
 }
 
-fn step_four<R: RandomSource>(digits: &str, random: &mut R) -> String {
+fn step_four<R: RandomSource, C: FnMut() -> bool>(
+    digits: &str,
+    random: &mut R,
+    is_cancelled: &mut C,
+) -> Result<String, String> {
     let mut output = String::with_capacity(digits.len());
     for character in digits.chars() {
+        check_cancelled(is_cancelled)?;
         let original = character.to_digit(10).expect("Step Three emits decimal digits") as usize;
         let replacement = loop {
             let candidate = random.range_usize(1, 9);
@@ -137,13 +174,18 @@ fn step_four<R: RandomSource>(digits: &str, random: &mut R) -> String {
         };
         output.push(char::from_digit(replacement as u32, 10).expect("replacement is a digit"));
     }
-    output
+    Ok(output)
 }
 
-fn step_five<R: RandomSource>(digits: &str, random: &mut R) -> String {
+fn step_five<R: RandomSource, C: FnMut() -> bool>(
+    digits: &str,
+    random: &mut R,
+    is_cancelled: &mut C,
+) -> Result<String, String> {
     let mut output = String::new();
 
     for character in digits.chars() {
+        check_cancelled(is_cancelled)?;
         let digit = character.to_digit(10).expect("Step Four emits decimal digits") as usize;
         match random.range_usize(1, 6) {
             1 => output.push(character),
@@ -162,7 +204,7 @@ fn step_five<R: RandomSource>(digits: &str, random: &mut R) -> String {
         }
     }
 
-    output
+    Ok(output)
 }
 
 fn is_prime(value: usize) -> bool {
@@ -217,13 +259,13 @@ mod tests {
     #[test]
     fn step_four_replaces_each_digit_with_a_different_value() {
         let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3, 4]);
-        assert_eq!(step_four("0123", &mut random), "1234");
+        assert_eq!(step_four("0123", &mut random, &mut || false).expect("not cancelled"), "1234");
     }
 
     #[test]
     fn step_five_applies_all_selected_operations() {
         let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3, 4, 15, 5, 6]);
-        assert_eq!(step_five("123456", &mut random), "1bC1329");
+        assert_eq!(step_five("123456", &mut random, &mut || false).expect("not cancelled"), "1bC1329");
     }
 
     #[test]
