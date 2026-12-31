@@ -42,30 +42,42 @@ Completed:
 
 Phase 3 has no remaining acceptance items. The initial V2 directory collector exists, but the full V2 contract remains a separate later phase.
 
-## Phase 4 — Pipeline validation and hardening
+## Phase 4 — V1 pipeline validation and hardening
 
-Validate Steps One through Six against the normative specification with deterministic test vectors, boundary cases, and property checks. Correct any implementation/specification mismatches before release.
+**Status: in progress. V1 only.**
+
+- Expand deterministic test vectors for all six stages and edge cases.
+- Verify Step One fixed iteration semantics, including short streams and cycle optimization equivalence.
+- Verify every Step Five mapping and hexadecimal boundary.
+- Verify BLAKE3 known vectors and exact UTF-8 hash input.
+- Review complexity and cancellation responsiveness for large and adversarial inputs.
+- Correct all implementation/specification mismatches before V1 release.
 
 ## Phase 5 — V1 validation
 
-- Unit tests for every transformation stage.
-- Integration tests for text and individual-file modes.
+**Status: in progress. V1 only.**
+
+- Unit tests for every transformation stage and deterministic boundary vectors.
+- Integration tests for text and individual-file modes, including Unicode/space paths and output-directory defaults.
 - Boundary, invalid-input, cancellation, and large-input tests.
 - BLAKE3 known-vector verification.
 - Confirm source files are never modified.
-- Verify collision, retry, progress, and permission behavior.
+- Verify every collision branch, retry, progress, and permission behavior on Ubuntu and Windows.
+- Require formatting, compilation, all tests, and Clippy to pass on both platforms after the final V1 change.
 
 ## Phase 6 — V1 release
 
+**Status: blocked on Phase 4 and Phase 5 acceptance.**
+
 - Finalize CLI help and user documentation.
 - Publish source and release artifacts.
-- Tag a release only after acceptance gates pass.
+- Tag a release only after all V1 acceptance gates pass.
 
 ## Phase 7 — V2 directory support
 
-**Status: initial source implementation started; full V2 implementation remains incomplete.**
+**Status: frozen. Do not implement or extend V2 until V1 is complete, validated, and released.**
 
-The current folder command and recursive collector are an initial implementation only. Implement and validate the complete separately specified V2 contract:
+Existing experimental folder code and documentation are retained but are outside the current work scope. No V2 acceptance work is active. When V1 is released, resume the separately specified V2 contract:
 - One directory input per operation.
 - Recursive traversal in filesystem order.
 - Hidden-file inclusion, empty-file handling.
