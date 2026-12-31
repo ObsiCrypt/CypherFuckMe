@@ -104,5 +104,11 @@ Remaining V2-specific work:
 - Restoring output ownership to the original invoking user when an elevated process is used.
 - Full directory-operation progress accounting, including traversal and aggregation.
 
-Remaining progress detail:
-- The exact internal weighting of input preparation/read and output writing relative to the six algorithm stages remains unresolved. The current V1 renderer reports the six algorithm-stage completions and reaches 100% after output writing.
+V1 progress lifecycle:
+- Validate non-empty input and preflight the output destination before progress begins.
+- Start the 20-character bar at 0% before full text/file input materialization.
+- Keep the bar at 0% while the remaining input bytes are read/prepared; no separate percentage weight is assigned to I/O.
+- Advance by approximately one sixth after each completed algorithm stage, reaching 99.99% after Step Six.
+- Write the digest while the bar remains at 99.99%; display 100% only after the output write and permission application succeed.
+- This preserves the approved equal weighting of the six algorithm stages without inventing separate input/output percentage weights.
+- V2 progress behavior remains frozen.
