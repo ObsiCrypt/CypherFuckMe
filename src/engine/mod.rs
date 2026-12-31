@@ -5,24 +5,6 @@
 
 use crate::random::RandomSource;
 
-/// Transforms non-empty input bytes and returns the lowercase BLAKE3-256 hex digest.
-pub fn transform<R: RandomSource>(input: &[u8], random: &mut R) -> Result<String, String> {
-    transform_with_progress(input, random, |_| {})
-}
-
-/// Transforms input and reports completion of each of the six algorithm stages.
-pub fn transform_with_progress<R, F>(
-    input: &[u8],
-    random: &mut R,
-    on_stage_complete: F,
-) -> Result<String, String>
-where
-    R: RandomSource,
-    F: FnMut(usize),
-{
-    transform_with_progress_and_cancel(input, random, on_stage_complete, || false)
-}
-
 /// Variant that checks cancellation within potentially long-running stages.
 pub fn transform_with_progress_and_cancel<R, F, C>(
     input: &[u8],
@@ -221,7 +203,7 @@ fn is_prime(value: usize) -> bool {
 
     let mut divisor = 3;
     while divisor <= value / divisor {
-        if value % divisor == 0 {
+        if value.is_multiple_of(divisor) {
             return false;
         }
         divisor += 2;
@@ -309,7 +291,8 @@ mod tests {
     fn rejects_empty_input() {
         let mut random = crate::random::test_support::ScriptedRandom::new([]);
         assert_eq!(
-            transform(&[], &mut random).expect_err("empty input must fail"),
+            transform_with_progress_and_cancel(&[], &mut random, |_| {}, || false)
+                .expect_err("empty input must fail"),
             "Empty input is not allowed."
         );
     }
@@ -329,7 +312,7 @@ mod tests {
         let mut random =
             crate::random::test_support::ScriptedRandom::new([4, 1, 2, 3, 4, 15, 5, 6]);
         let mut stages = Vec::new();
-        let _ = transform_with_progress(&[0x41], &mut random, |stage| stages.push(stage));
+        let _ = transform_with_progress_and_cancel(&[0x41], &mut random, |stage| stages.push(stage), || false);
         assert_eq!(stages, vec![1, 2, 3, 4, 5, 6]);
     }
 }
