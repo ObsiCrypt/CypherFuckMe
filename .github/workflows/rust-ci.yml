@@ -12,8 +12,38 @@ permissions:
   contents: write
 
 jobs:
+  format:
+    name: Format and lock Rust sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Generate dependency lockfile
+        run: cargo generate-lockfile
+      - name: Apply Rust formatting on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: cargo fmt --all
+      - name: Commit lockfile and formatting changes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if ! git diff --quiet || [ -f Cargo.lock ] && ! git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.rs' Cargo.lock
+            git commit -m "Format Rust sources and lock dependencies"
+            git push
+          fi
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
   validate:
     name: Validate on ${{ matrix.os }}
+    needs: format
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -26,25 +56,11 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Apply Rust formatting on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cargo fmt --all
-      - name: Commit formatting changes
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- '*.rs'
-            git commit -m "Apply rustfmt formatting"
-            git push
-          fi
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Compile
-        run: cargo check --all-targets
+        run: cargo check --all-targets --locked
       - name: Run tests
-        run: cargo test --all-targets
+        run: cargo test --all-targets --locked
       - name: Run Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
