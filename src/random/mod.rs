@@ -50,3 +50,25 @@ pub(crate) mod test_support {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn production_rng_respects_inclusive_bounds() {
+        let mut random = ThreadRandom;
+        for _ in 0..10_000 {
+            let value = random.range_usize(3, 7);
+            assert!((3..=7).contains(&value));
+        }
+    }
+
+    #[test]
+    fn production_rng_supports_single_value_ranges() {
+        let mut random = ThreadRandom;
+        for _ in 0..100 {
+            assert_eq!(random.range_usize(5, 5), 5);
+        }
+    }
+}
