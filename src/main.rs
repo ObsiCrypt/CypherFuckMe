@@ -190,8 +190,10 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
                     .map_err(|error| format!("Could not determine current directory: {error}"))?
                     .join(name)
             };
-            let bytes = input::directory::read_directory(path, &default_output)?;
-            Ok((bytes, default_output))
+            let normalized_output = output::normalize_path(&default_output)
+                .map_err(|error| format!("Invalid output path: {error}"))?;
+            let bytes = input::directory::read_directory(path, &normalized_output)?;
+            Ok((bytes, normalized_output))
         }
     }
 }
