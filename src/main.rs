@@ -506,7 +506,13 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
             );
             false
         }
-        Err(_) => false,
+        Err(error) => {
+            println!(
+                "{}",
+                terminal::colorize(&error, terminal::Color::Error, false)
+            );
+            false
+        }
     }
 }
 
@@ -526,10 +532,11 @@ fn prompt_line(prompt: &str) -> Result<String, String> {
     let (sender, receiver) = mpsc::channel();
     std::thread::spawn(move || {
         let mut input = String::new();
-        let result = io::stdin()
-            .read_line(&mut input)
-            .map(|_| input)
-            .map_err(|error| format!("Unable to read terminal input: {error}"));
+        let result = match io::stdin().read_line(&mut input) {
+            Ok(0) => Err("Input stream closed.".to_owned()),
+            Ok(_) => Ok(input),
+            Err(error) => Err(format!("Unable to read terminal input: {error}")),
+        };
         let _ = sender.send(result);
     });
 
