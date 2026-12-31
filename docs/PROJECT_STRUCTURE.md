@@ -4,7 +4,7 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Project Structure
 
-This is the current repository structure after implementing the V1 CLI/input layer and the initial transformation pipeline. Some planned modules are not yet present and will be added in later implementation steps.
+This is the current repository structure after implementing the V1 CLI/input, transformation, and initial output layers. Some planned modules are not yet present and will be added in later implementation steps.
 
 ~~~text
 CypherFuckMe/
@@ -45,13 +45,13 @@ CypherFuckMe/
 
 ## Current module responsibilities
 
-- main.rs: parses V1 commands, prepares input, runs the transformation, and currently stops before writing the digest.
+- main.rs: parses V1 commands, prepares input, runs the transformation, writes the digest, and handles output collisions.
 - cli.rs: parses the approved V1 text/file command forms and validates required arguments.
 - input/: UTF-8 text preparation and raw file-byte reading, including empty-input rejection.
 - engine/: implements all six transformation stages and BLAKE3-256 digest generation.
 - random/: production rand-backed uniform inclusive-range sampling and a scripted source for deterministic tests.
 - progress/: V1-style global progress display; not yet implemented.
-- output/: extension normalization, path resolution, collision handling, safe writing, and serialization; not yet implemented.
+- output/: extension normalization, path resolution, parent creation, create-new digest writing, and collision-safe file creation.
 
 ## Planned later modules
 
