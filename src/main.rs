@@ -17,11 +17,6 @@ use std::time::Duration;
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 const MAX_ATTEMPTS: usize = 2;
 
-enum WriteDecision {
-    Written(PathBuf),
-    Skipped,
-}
-
 enum DestinationDecision {
     Ready(PathBuf),
     Skipped,
