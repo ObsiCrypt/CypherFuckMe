@@ -312,12 +312,13 @@ mod tests {
         let mut random =
             crate::random::test_support::ScriptedRandom::new([4, 1, 2, 3, 4, 15, 5, 6]);
         let mut stages = Vec::new();
-        let _ = transform_with_progress_and_cancel(
+        transform_with_progress_and_cancel(
             &[0x41],
             &mut random,
             |stage| stages.push(stage),
             || false,
-        );
+        )
+        .expect("pipeline should complete");
         assert_eq!(stages, vec![1, 2, 3, 4, 5, 6]);
     }
 }
