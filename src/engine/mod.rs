@@ -383,7 +383,9 @@ mod tests {
             "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
         );
         assert_eq!(
-            step_six("é", &mut || false).expect("hash should complete").len(),
+            step_six("é", &mut || false)
+                .expect("hash should complete")
+                .len(),
             64
         );
     }
