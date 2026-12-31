@@ -41,7 +41,7 @@ where
     let flag = args
         .next()
         .ok_or_else(|| CliError("Missing required --output argument.".to_owned()))?;
-    if flag != "--output" {
+    if flag != OsString::from("--output") {
         return Err(CliError("Expected --output after the input argument.".to_owned()));
     }
 
