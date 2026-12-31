@@ -596,3 +596,32 @@ fn ctrl_c_cancels_while_waiting_at_retry_prompt_without_retry() {
     assert!(!directory.join("result.cypherfuckme").exists());
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn large_alternating_file_completes_and_preserves_source() {
+    let directory = fixture_dir("large-input");
+    let source = directory.join("large-pattern.bin");
+    let requested = directory.join("large-output");
+    let original = vec![0x55; 64 * 1024];
+    fs::write(&source, &original).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("file")
+        .arg(&source)
+        .arg("--output")
+        .arg(&requested)
+        .output()
+        .expect("run CFM on large input");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(fs::read(&source).unwrap(), original);
+    assert!(is_digest(
+        &fs::read_to_string(directory.join("large-output.cypherfuckme"))
+            .expect("read large output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
