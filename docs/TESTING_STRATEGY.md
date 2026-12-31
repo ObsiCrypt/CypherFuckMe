@@ -8,7 +8,7 @@ This document defines the automated and platform-acceptance tests required befor
 
 ## Existing automated coverage
 
-- Deterministic tests cover bit conversion, exact run mappings, Step One iteration-count reuse and alternating-cycle parity, exhaustive optimized-vs-naive Step One equivalence for short streams, Step Two leading-zero/short groups, Step Three boundary groups, Step Four all digit values and redraw behavior, Step Five all mappings and hexadecimal boundaries, primality, cancellation inside large stages, and BLAKE3 known vectors.
+- Deterministic tests cover bit conversion, exact run mappings, Step One iteration-count reuse, alternating-cycle parity, zero-pair suffix fast-forward, exhaustive optimized-vs-naive Step One equivalence for short streams, Step Two leading-zero/short groups, Step Three boundary groups, Step Four all digit values and redraw behavior, Step Five all mappings and hexadecimal boundaries, primality, cancellation inside large stages, and BLAKE3 known vectors.
 - Production RNG smoke tests verify inclusive range bounds and singleton ranges; the implementation uses rand 0.9 inclusive random_range sampling.
 - Input tests cover UTF-8 preparation, raw file bytes, and empty-input rejection.
 - Output tests cover extension normalization, digest validation, exact serialization, collision safety, and Unix permission bits; Windows CI executes the Windows ACL path.
