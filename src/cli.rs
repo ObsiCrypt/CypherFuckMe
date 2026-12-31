@@ -140,11 +140,11 @@ where
 }
 
 pub fn help_text() -> &'static str {
-    "Cypher Fuck Me (CFM) — deliberately lossy data transformation\n\nUsage:\n  cypherfuckme text <text> --output <path>\n  cypherfuckme file <input-file> --output <path>\n\nOptions:\n  -h, --help       Show this help text\n  -V, --version    Show the application version\n\nThe --output argument is required. It may be a file path or an existing\ndirectory. A trailing path separator marks a directory that does not yet exist.\nText directory output defaults to output.cypherfuckme; file directory output\nuses the source filename with its extension replaced. Existing files are never\noverwritten.\n\nExit codes: 0 success, 1 failure or cancellation."
+    "Cypher Fuck Me (CFM) — deliberately lossy data transformation\n\nUsage:\n  cypherfuckme text <text> --output <path>\n  cypherfuckme file <input-file> --output <path>\n  cypherfuckme folder <input-directory> [--output <path>]\n\nOptions:\n  -h, --help       Show this help text\n  -V, --version    Show the application version\n\nThe --output argument is required for text and file modes, and optional for\nfolder mode. It may be a file path or an existing directory. A trailing path\nseparator marks a directory that does not yet exist. Text directory output\ndefaults to output.cypherfuckme; file directory output uses the source filename\nwith its extension replaced. Folder output defaults to the input directory name\nin the current working directory. Folder mode recursively aggregates raw file\nbytes into one result. Existing files are never overwritten.\n\nExit codes: 0 success, 1 failure or cancellation."
 }
 
 fn usage() -> &'static str {
-    "Usage:\n  cypherfuckme text <text> --output <path>\n  cypherfuckme file <input-file> --output <path>\nUse --help for details."
+    "Usage:\n  cypherfuckme text <text> --output <path>\n  cypherfuckme file <input-file> --output <path>\n  cypherfuckme folder <input-directory> [--output <path>]\nUse --help for details."
 }
 
 #[cfg(test)]

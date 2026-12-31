@@ -3,7 +3,7 @@ name: Rust CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "v2/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -30,8 +30,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Compile
         run: cargo check --all-targets --locked
-      - name: Run tests
-        run: cargo test --all-targets --locked
+      - name: Run tests with visible development diagnostics
+        run: cargo test --all-targets --locked -- --nocapture
       - name: Run Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Build release binary
@@ -50,10 +50,28 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/release/cypherfuckme.exe, README.md, LICENSE -Destination dist
+          Copy-Item target/release/cypherfuckme.exe, LICENSE -Destination dist
+          Copy-Item docs/WINDOWS_UAC_ACCEPTANCE.md -Destination dist
           Compress-Archive -Path dist/* -DestinationPath cypherfuckme-windows-x86_64.zip -Force
           $hash = (Get-FileHash cypherfuckme-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
           "$hash  cypherfuckme-windows-x86_64.zip" | Set-Content cypherfuckme-windows-x86_64.zip.sha256 -NoNewline
           $expected = (Get-Content cypherfuckme-windows-x86_64.zip.sha256 -Raw).Split(' ')[0]
           $actual = (Get-FileHash cypherfuckme-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
           if ($expected -ne $actual) { throw "Windows release archive checksum verification failed." }
+
+      - name: Upload V2 Windows UAC validation package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypherfuckme-v2-uac-validation-windows
+          path: cypherfuckme-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Windows V2 UAC test binary
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypherfuckme-v2-uac-test
+          path: target/release/cypherfuckme.exe
+          if-no-files-found: error
+          retention-days: 14

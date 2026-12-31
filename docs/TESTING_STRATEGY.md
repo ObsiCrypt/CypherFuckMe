@@ -12,11 +12,13 @@ This document defines the automated and platform-acceptance tests required befor
 - Production RNG smoke tests verify inclusive range bounds and singleton ranges; the implementation uses rand 0.9 inclusive random_range sampling.
 - Input tests cover UTF-8 preparation, raw file bytes, and empty-input rejection.
 - Output tests cover extension normalization, digest validation, exact serialization, collision safety, and Unix permission bits; Windows CI executes the Windows ACL path.
-- Directory unit tests cover recursive raw-byte aggregation, hidden files, empty-file skipping, empty-tree rejection, internal/external symbolic links, loops, duplicate link targets, and output exclusion on Unix.
+- Directory unit tests cover recursive raw-byte aggregation, hidden files, empty-file skipping, empty-tree rejection, internal/external/broken symbolic links, loops, duplicate link targets, output exclusion, inaccessible-directory skipping, file-read failure, source preservation, and cancellation.
+- V2 folder CLI integration tests cover one final digest, nested tree input, default and explicit output paths, extension normalization, nested output creation, empty input without progress, collision Skip without progress/no overwrite, full-operation retry, Linux sudo relaunch and original UID/GID restoration, folder Ctrl+C, and cleanup after output permission failure.
+- Privilege tests cover writable-tree preflight, Windows UAC argument quoting, PowerShell apostrophe escaping, and extraction of the original-user SID from the elevated child arguments. Windows CLI integration tests verify that the forwarded SID is used to create the output ACL.
 - V1 CLI integration tests cover text mode, Unicode text, binary file mode/source preservation, empty text and zero-byte file rejection before progress, directory-based default filenames, nested output directory creation and failure, Unicode/space paths, relative paths, every collision branch, the preflight/write collision race, custom-name fallback, progress completion, skip behavior, retry revalidation and 0%-restart/100%-completion, automatic stop after the second failure, Unix Ctrl+C while waiting for input, help/version, and large alternating input.
 - GitHub Actions runs formatting, compilation, all unit/integration tests, Clippy with warnings denied, optimized release builds, and platform archive/checksum smoke tests on Ubuntu and Windows.
-- Accepted baseline (2026-12-31): Ubuntu passed 53 unit tests and 23 integration tests; Windows passed 53 unit tests and 22 integration tests (the Unix-only SIGINT integration test is excluded on Windows). All CI steps passed on both platforms.
-- Every subsequent V1 change must pass both matrix jobs before it is accepted.
+- Latest accepted cross-platform baseline (2026-12-31, commit `1c88fc2c2852406119e18dff754518f1df56946e`): Ubuntu passed 70 unit tests, 23 V1 CLI tests, and 10 V2 CLI tests; Windows passed 70 unit tests, 22 V1 CLI tests, and 8 V2 CLI tests. Unix-only sudo, Ctrl+C, and ownership-failure tests are excluded on Windows. Formatting, Clippy, optimized release builds, and Windows package smoke tests passed.
+- Every subsequent change must pass both matrix jobs before it is accepted.
 
 
 ## Random engine
@@ -84,7 +86,7 @@ This document defines the automated and platform-acceptance tests required befor
 - Source file is unchanged.
 - Output content is exactly the digest serialization.
 
-## V2 directory traversal and aggregation (frozen; do not execute as current work)
+## V2 directory traversal and aggregation (implemented; continue regression coverage)
 
 - Single directory input.
 - Recursive nested directories at arbitrary depth.
@@ -114,9 +116,12 @@ This document defines the automated and platform-acceptance tests required befor
 - Linux deletion behavior is tested through parent-directory permissions, not incorrectly inferred from file mode bits alone.
 - Windows ACL behavior is inspected and verified on the Windows CI runner.
 
-## V2 privilege and ownership tests (frozen)
+## V2 privilege and ownership tests (automated coverage passed; interactive UAC risk accepted by owner)
 
-The following are deferred until V2 is explicitly resumed: elevation preflight, elevation refusal, elevated process lifetime, original-invoker ownership restoration, and V2 traversal permission behavior.
+- Linux CI verifies a permission-denied nested directory triggers sudo relaunch, processing completes, and output UID/GID return to the original invoking user.
+- Linux CI verifies output permission failure removes the partial result.
+- Windows CI verifies V2 output ACL application, original-user SID discovery and selection, and UAC argument/PowerShell quoting helpers.
+- The project owner explicitly accepted proceeding without an interactive Windows UAC acceptance/refusal run. This is an owner-approved risk acceptance, not evidence that the interactive procedure was executed. The [Windows UAC Acceptance Test](WINDOWS_UAC_ACCEPTANCE.md) remains available for subsequent manual validation.
 
 ## Retry, cancellation, and progress
 
@@ -130,7 +135,7 @@ The following are deferred until V2 is explicitly resumed: elevation preflight, 
 - Progress starts after input/output preflight and before full V1 input materialization.
 - Input materialization occurs at 0%; six algorithm stages advance equally to 99.99%; output write/permission application completes the bar at 100%.
 - Empty text and zero-byte files are rejected before progress begins.
-- V2 global progress is frozen and not part of current work.
+- V2 global progress covers permission preflight, recursive traversal, cancellable file reads/aggregation, all six stages, and final output writing. Empty effective input and collision Skip do not start a progress bar.
 - Success retains 100%; failure ends/hides the active bar; retry starts at 0%; skip has no bar.
 
 ## Testability requirements

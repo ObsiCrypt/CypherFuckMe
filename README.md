@@ -5,310 +5,206 @@ Project: Cypher Fuck Me (CFM)
 
 # Cypher Fuck Me (CFM)
 
-**A Rust-first, intentionally lossy data-transformation CLI for text and files.**
+**A Rust-first, intentionally lossy data-transformation CLI for text, individual files, and complete directory trees.**
 
 [![Latest Release](https://img.shields.io/github/v/release/ObsiCrypt/CypherFuckMe)](https://github.com/ObsiCrypt/CypherFuckMe/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Rust CI](https://github.com/ObsiCrypt/CypherFuckMe/actions/workflows/rust-ci.yml/badge.svg)](https://github.com/ObsiCrypt/CypherFuckMe/actions/workflows/rust-ci.yml)
 
-CFM takes either a text value or one file, processes its bytes through a six-stage transformation pipeline, and writes a 64-character BLAKE3-256 digest to a `.cypherfuckme` output file.
+CFM processes input bytes through a six-stage transformation pipeline and writes one 64-character lowercase BLAKE3-256 digest to a `.cypherfuckme` file.
 
-- **Current stable version:** `v0.1.0`
-- **Supported release platforms:** Windows x86_64 and Linux x86_64
+- **Current product line:** V2 (unified)
+- **Release target:** Windows x86_64 and Linux x86_64
 - **Interface:** terminal / command line (CLI)
-- **Dependencies for release binaries:** none to install separately
+- **Implementation:** Rust 2024
 
-> **Important:** CFM is intentionally lossy and non-reversible. It is not encryption, compression, file recovery, or a security mechanism. Never use it to protect passwords, private keys, confidential documents, or other secrets. The original input cannot be reconstructed from the output.
-
----
+> **Important:** CFM is intentionally lossy and non-reversible. It is not encryption, compression, file recovery, anonymization, or a security mechanism. Never use it to protect passwords, private keys, confidential documents, or other secrets. The original input cannot be reconstructed from the output.
 
 ## Contents
 
 - [What CFM does](#what-cfm-does)
-- [Download CFM](#download-cfm)
-- [Fast installation — Windows](#fast-installation--windows)
-- [Fast installation — Linux](#fast-installation--linux)
-- [Quick start — Windows](#quick-start--windows)
-- [Quick start — Linux](#quick-start--linux)
-- [Commands and options](#commands-and-options)
-- [What happens during an operation](#what-happens-during-an-operation)
-- [Output behavior](#output-behavior)
-- [Current version and scope](#current-version-and-scope)
+- [Download and install](#download-and-install)
+- [Quick start](#quick-start)
+- [Commands](#commands)
+- [Folder processing](#folder-processing)
+- [Transformation pipeline](#transformation-pipeline)
+- [Output and retry behavior](#output-and-retry-behavior)
 - [Build from source](#build-from-source)
-- [Project documentation](#project-documentation)
-- [License and copyright](#license-and-copyright)
-
----
+- [Documentation](#documentation)
+- [Version history](#version-history)
 
 ## What CFM does
 
-CFM V1 supports two input modes:
-
-| Mode | Input | Result |
+| Command | Input | Result |
 |---|---|---|
-| Text | Text supplied directly in the command | One `.cypherfuckme` output file |
-| File | One file of any format, read as raw bytes | One `.cypherfuckme` output file |
+| `text` | One literal text value | One `.cypherfuckme` file |
+| `file` | One file of any format, read as raw bytes | One `.cypherfuckme` file |
+| `folder` | One directory, including nested directories | One `.cypherfuckme` file for the complete tree |
 
-File mode does not depend on the source file extension. It reads the file as bytes; it does not open, decode, preview, or preserve the original file format.
+CFM never modifies, renames, or deletes source inputs. File and folder modes do not parse source formats: they read bytes.
 
-**Example:** a PNG, PDF, ZIP, or TXT file can be supplied to file mode. The result is a CFM output file, not a modified copy of the original file.
+## Download and install
 
-CFM does not modify or delete the source input.
+Download the latest V2 package from **[GitHub Releases](https://github.com/ObsiCrypt/CypherFuckMe/releases/latest)**. Choose the archive matching your operating system:
 
----
+| Platform | Package |
+|---|---|
+| Windows 64-bit | `cypherfuckme-windows-x86_64.zip` |
+| Linux 64-bit | `cypherfuckme-linux-x86_64.tar.gz` |
 
-## Download CFM
+Verify the downloaded archive against its accompanying `.sha256` file before extracting it.
 
-Download the package for your operating system from the official release:
+### Windows
 
-**[Open CFM v0.1.0 — GitHub Releases](https://github.com/ObsiCrypt/CypherFuckMe/releases/tag/v0.1.0)**
-
-| Operating system | Package | Checksum |
-|---|---|---|
-| Windows 64-bit | [Download ZIP](https://github.com/ObsiCrypt/CypherFuckMe/releases/download/v0.1.0/cypherfuckme-windows-x86_64.zip) | [SHA-256 file](https://github.com/ObsiCrypt/CypherFuckMe/releases/download/v0.1.0/cypherfuckme-windows-x86_64.zip.sha256) |
-| Linux 64-bit | [Download TAR.GZ](https://github.com/ObsiCrypt/CypherFuckMe/releases/download/v0.1.0/cypherfuckme-linux-x86_64.tar.gz) | [SHA-256 file](https://github.com/ObsiCrypt/CypherFuckMe/releases/download/v0.1.0/cypherfuckme-linux-x86_64.tar.gz.sha256) |
-
-Each archive contains the executable, this README, and the MIT license.
-
----
-
-## Fast installation — Windows
-
-**No Rust, Cargo, or separate runtime installation is required.** The Windows release is a portable command-line executable; it does not currently include a graphical installer or an `.msi` setup wizard.
-
-1. Download [`cypherfuckme-windows-x86_64.zip`](https://github.com/ObsiCrypt/CypherFuckMe/releases/download/v0.1.0/cypherfuckme-windows-x86_64.zip).
-2. Right-click the ZIP file and select **Extract All**.
-3. Open the extracted `cypherfuckme-windows-x86_64` folder.
-4. Open PowerShell in that folder:
-   - Open the folder in File Explorer.
-   - Click the address bar, type `powershell`, and press Enter.
-5. Verify the executable:
+1. Download and extract `cypherfuckme-windows-x86_64.zip`.
+2. Open PowerShell in the extracted folder (File Explorer address bar → type `powershell`).
+3. Verify:
 
 ```powershell
 .\cypherfuckme.exe --version
+.\cypherfuckme.exe --help
 ```
 
-Expected version:
+The release is a portable executable. Rust, Cargo, and a separate runtime are not required.
 
-```text
-cypherfuckme 0.1.0
-```
+### Linux
 
-**Installation is complete.** You can use CFM directly from this folder. You do not need to move the executable or configure PATH.
-
----
-
-## Fast installation — Linux
-
-**No Rust, Cargo, or separate runtime installation is required** when using the prebuilt release.
-
-1. Download [`cypherfuckme-linux-x86_64.tar.gz`](https://github.com/ObsiCrypt/CypherFuckMe/releases/download/v0.1.0/cypherfuckme-linux-x86_64.tar.gz).
-2. Open a terminal in the download directory.
-3. Extract the archive:
+1. Download the Linux archive.
+2. Extract it to a user-owned directory:
 
 ```bash
 mkdir -p "$HOME/.local/opt/cypherfuckme"
 tar -xzf cypherfuckme-linux-x86_64.tar.gz -C "$HOME/.local/opt/cypherfuckme"
+chmod +x "$HOME/.local/opt/cypherfuckme/cypherfuckme"
 ```
 
-4. Verify the executable:
+3. Verify:
 
 ```bash
-chmod +x "$HOME/.local/opt/cypherfuckme/cypherfuckme"
 "$HOME/.local/opt/cypherfuckme/cypherfuckme" --version
+"$HOME/.local/opt/cypherfuckme/cypherfuckme" --help
 ```
 
-**Installation is complete.** You can run CFM using its full path.
+No Rust toolchain is required when using the prebuilt release.
 
----
+## Quick start
 
-## Quick start — Windows
+Run the executable from its extracted directory, or use its full path.
 
-Run these examples in PowerShell from the folder containing `cypherfuckme.exe`.
+### Windows PowerShell
 
-### 1. Transform text
+Transform text:
 
 ```powershell
 .\cypherfuckme.exe text "Hello World" --output "hello-result.cypherfuckme"
 ```
 
-### 2. Transform one file
+Transform one file:
 
 ```powershell
 .\cypherfuckme.exe file "C:\Users\YourName\Documents\photo.png" --output "C:\Users\YourName\Documents\photo-result.cypherfuckme"
 ```
 
-### 3. Display help and version
+Transform a directory tree:
 
 ```powershell
-.\cypherfuckme.exe --help
-.\cypherfuckme.exe --version
+.\cypherfuckme.exe folder "C:\Users\YourName\Projects\MyProject"
 ```
 
----
+Choose a folder output destination explicitly:
 
-## Quick start — Linux
+```powershell
+.\cypherfuckme.exe folder "C:\Users\YourName\Projects\MyProject" --output "C:\Results\MyProject.cypherfuckme"
+```
 
-If you followed the fast installation steps, run CFM using its full executable path.
-
-### 1. Transform text
+### Linux
 
 ```bash
-"$HOME/.local/opt/cypherfuckme/cypherfuckme" text "Hello World" --output "hello-result.cypherfuckme"
+./cypherfuckme text "Hello World" --output "hello-result.cypherfuckme"
+./cypherfuckme file "/home/user/Documents/photo.png" --output "/home/user/Documents/photo-result.cypherfuckme"
+./cypherfuckme folder "/home/user/Projects/MyProject"
+./cypherfuckme folder "/home/user/Projects/MyProject" --output "/home/user/Results/MyProject.cypherfuckme"
 ```
 
-### 2. Transform one file
+If installed under `$HOME/.local/opt/cypherfuckme`, replace `./cypherfuckme` with the full executable path shown in the Linux installation instructions.
 
-```bash
-"$HOME/.local/opt/cypherfuckme/cypherfuckme" file "/home/user/Documents/photo.png" --output "/home/user/Documents/photo-result.cypherfuckme"
-```
-
-### 3. Display help and version
-
-```bash
-"$HOME/.local/opt/cypherfuckme/cypherfuckme" --help
-"$HOME/.local/opt/cypherfuckme/cypherfuckme" --version
-```
-
----
-
-## Commands and options
-
-The stable V1 CLI exposes these commands:
-
-| Command | Purpose |
-|---|---|
-| `text` | Transform one literal text value |
-| `file` | Transform one file as raw bytes |
-| `--help`, `-h` | Display supported usage |
-| `--version`, `-V` | Display the installed version |
-
-### Text command
+## Commands
 
 ```text
 cypherfuckme text <text> --output <path>
-```
-
-- The text argument is treated literally and encoded as UTF-8.
-- `--output` is required.
-- Empty text is rejected.
-
-### File command
-
-```text
 cypherfuckme file <input-file> --output <path>
+cypherfuckme folder <input-directory> [--output <path>]
+cypherfuckme --help
+cypherfuckme --version
 ```
 
-- Supply one input file.
-- The file is read as raw bytes, regardless of its extension or format.
-- `--output` is required.
-- Empty files are rejected.
+- **text:** the text argument is literal and encoded as UTF-8. Empty text is rejected. `--output` is required.
+- **file:** reads one file as raw bytes, regardless of extension. Empty files are rejected. `--output` is required.
+- **folder:** recursively processes one directory tree. `--output` is optional; by default, CFM writes an output named after the input directory in the current working directory.
+- **help/version:** display usage or the package version and exit successfully.
 
-### Platform executable names
+On Windows PowerShell, prefix an executable in the current directory with `./` in Unix-like shells or, in PowerShell, use ` .\cypherfuckme.exe ` without the surrounding spaces.
 
-| Environment | Run the executable |
-|---|---|
-| Windows PowerShell, current folder | `.\cypherfuckme.exe` |
-| Linux, current folder | `./cypherfuckme` |
+## Folder processing
 
-The examples above use the correct executable name and invocation syntax for each operating system. On Windows, PowerShell does not automatically execute a program from the current directory without the `.` prefix.
+Folder mode creates one aggregate input stream from eligible files in filesystem enumeration order, then runs the six-stage algorithm exactly once.
 
----
+- Traverses nested directories recursively.
+- Includes hidden files.
+- Ignores empty directories and zero-byte files.
+- Concatenates raw file bytes directly, without separators, filenames, paths, or metadata.
+- Follows only symbolic links whose canonical targets remain inside the selected input root; skips external links and loop-causing links.
+- Does not deduplicate repeated encounters through internal links.
+- Excludes the output directory from traversal, including canonical paths reached through internal links.
+- Produces one flat output file; it does not mirror the directory tree or create per-file outputs.
+- Skips directories that remain inaccessible after the permission attempt. A non-skippable file-processing failure fails the complete operation.
 
-## What happens during an operation
+If permissions require elevation, CFM explicitly requests Administrator approval on Windows or sudo/Root on Linux. It does not silently elevate. If elevation is declined or fails, the operation exits with code 1 and does not continue with partial access. Folder output permissions are restored for the original invoking user.
 
-Every supported V1 operation follows the same six-stage pipeline:
+## Transformation pipeline
 
-1. **Input preparation:** text is encoded as UTF-8; a file is read as its original raw bytes.
-2. **Step One — run transformation:** maximal runs of identical bits are reduced according to the defined run rules and repeated for the selected iteration count.
-3. **Step Two — binary to decimal:** groups of up to eight bits are converted to decimal and concatenated without padding.
-4. **Step Three — groups of three:** complete three-digit groups are divided by four using integer division; a final one- or two-digit group is left unchanged.
-5. **Step Four — digit replacement:** every digit is replaced by a randomly selected digit from 1 through 9 that differs from the original.
-6. **Step Five and Six — operation and digest:** one of six random operations is applied independently to each digit; BLAKE3-256 hashes the exact UTF-8 bytes of the Step Five result.
+Every input mode uses the same six-stage pipeline:
 
-The output contains exactly **64 lowercase hexadecimal characters**.
+1. **Step One:** transform maximal runs of identical bits using the defined run rules and selected iteration count.
+2. **Step Two:** convert groups of up to eight bits to decimal and concatenate without padding.
+3. **Step Three:** divide complete three-digit groups by four using integer division; preserve a final one- or two-digit group.
+4. **Step Four:** replace each digit with a randomly selected digit from 1 through 9 that differs from the original.
+5. **Step Five:** independently apply one of six defined random operations to each digit.
+6. **Step Six:** hash the exact UTF-8 bytes of the Step Five result with BLAKE3-256.
 
-For the normative algorithm rules, see [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md).
+The output contains exactly 64 lowercase hexadecimal characters. Full normative rules are in the [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md).
 
----
+## Output and retry behavior
 
-## Output behavior
-
-- Every successful operation creates one `.cypherfuckme` file.
-- If the supplied output name has another extension, CFM replaces it with `.cypherfuckme`.
-- Missing parent directories are created automatically.
-- Existing output files are never overwritten.
-- If an output already exists, CFM offers the supported collision choices: choose another location, skip, or rename.
-- Fast Rename selects the first available numeric suffix, such as `(1)`, `(2)`, and so on.
-- The original input file is never modified.
-- Progress is displayed in the terminal. A successful operation reaches 100% only after the output has been written and its permissions applied.
-- A failed operation can be retried once. A retry restarts the complete operation, revalidates and rereads the input, and uses fresh random values.
-- Ctrl+C cancels the operation. Cancellation does not offer a retry.
-
----
-
-## Current version and scope
-
-### Stable in V1
-
-- Direct text input.
-- One arbitrary file as raw bytes.
-- Six-stage transformation pipeline.
-- BLAKE3-256 output digest.
-- Windows x86_64 and Linux x86_64 release packages.
-- Terminal progress, retry, cancellation, and output-collision handling.
-
-### Planned for V2 — not part of the stable V1 interface
-
-- One directory as input.
-- Recursive traversal of nested directories.
-- Aggregation of eligible file bytes into one input stream.
-- One output file for the selected directory tree.
-
-Directory processing is not documented as an available V1 command. Do not use experimental or undocumented folder behavior as part of the stable V1 workflow. The V2 rules are recorded separately in [V2 Directory Specification](docs/V2_DIRECTORY_SPECIFICATION.md).
-
----
+- The output extension is always `.cypherfuckme`; another extension is replaced.
+- Missing output parent directories are created automatically.
+- Existing output files are never overwritten. CFM offers the established choose-location, skip, and rename choices.
+- Progress is one global terminal bar. Folder mode includes permission preflight, traversal, reading/aggregation, all six stages, and output writing.
+- A successful operation reaches 100% only after output writing and permission application succeed.
+- A first processing failure offers Retry or Exit. Retry restarts the entire operation: revalidate, rescan, reread, reaggregate, and use fresh random values. There are at most two attempts.
+- Ctrl+C cancels immediately; cancellation does not offer Retry.
+- Exit code 0 means success (including an explicit skip); exit code 1 means failure or cancellation.
 
 ## Build from source
 
-Building from source is optional. Most users should use the prebuilt release packages above.
-
-Requirements:
-
-- Git
-- Stable Rust toolchain with Cargo
-- Rust 2024 edition support
-
-Clone the repository:
+Requirements: Git and a stable Rust toolchain with Cargo supporting Rust 2024.
 
 ```bash
 git clone https://github.com/ObsiCrypt/CypherFuckMe.git
 cd CypherFuckMe
-```
-
-Run validation:
-
-```bash
 cargo fmt --all -- --check
+cargo check --all-targets --locked
 cargo test --all-targets --locked
 cargo clippy --all-targets --locked -- -D warnings
-```
-
-Build the optimized executable:
-
-```bash
 cargo build --release --locked
 ```
 
-Executable locations:
+Executable paths:
 
-| Operating system | Executable |
-|---|---|
-| Windows | `target\release\cypherfuckme.exe` |
-| Linux | `target/release/cypherfuckme` |
+- Windows: `target\release\cypherfuckme.exe`
+- Linux: `target/release/cypherfuckme`
 
----
-
-## Project documentation
+## Documentation
 
 - [Vision](docs/VISION.md)
 - [Master Plan](docs/MASTER_PLAN.md)
@@ -322,11 +218,13 @@ Executable locations:
 - [Roadmap](docs/ROADMAP.md)
 - [Technical Decisions](docs/TECHNICAL_DECISIONS.md)
 - [Testing Strategy](docs/TESTING_STRATEGY.md)
+- [Windows UAC Acceptance Procedure](docs/WINDOWS_UAC_ACCEPTANCE.md)
 - [Contributing](CONTRIBUTING.md)
 
----
+## Version history
 
-## License and copyright
+- **V2:** unified current product; includes all V1 text/file capabilities and adds recursive folder processing.
+- **V1 `v0.1.0`:** historical release retained unchanged: [release page](https://github.com/ObsiCrypt/CypherFuckMe/releases/tag/v0.1.0).
 
 CFM is distributed under the [MIT License](LICENSE).
 
