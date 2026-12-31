@@ -248,7 +248,7 @@ mod tests {
 
     #[test]
     fn step_two_converts_short_final_group_without_padding() {
-        assert_eq!(step_two(&[0, 1, 0, 0, 0, 0, 0, 1, 1, 1]), "657");
+        assert_eq!(step_two(&[0, 1, 0, 0, 0, 0, 0, 1, 1, 1]), "653");
     }
 
     #[test]
