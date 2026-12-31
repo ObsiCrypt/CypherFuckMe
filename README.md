@@ -65,6 +65,13 @@ See [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md) for the normative
 
 ## CLI contract
 
+Help and version:
+
+~~~powershell
+cypherfuckme --help
+cypherfuckme --version
+~~~
+
 Text mode:
 
 ~~~powershell
