@@ -139,7 +139,7 @@ fn apply_output_permissions(path: &Path) -> io::Result<()> {
             .arg(path)
             .arg("/inheritance:r")
             .arg("/grant:r")
-            .arg(format!("{account}:(R,W,D)"))
+            .arg(format!("{account}:(GR,GW,DE)"))
             .arg("/grant")
             .arg("*S-1-1-0:(R)")
             .output()?;
