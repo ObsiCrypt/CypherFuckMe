@@ -31,7 +31,7 @@ Completed:
 - Implemented production rand 0.9 inclusive uniform sampling and deterministic scripted RNG support for tests.
 - Implemented all six transformation stages and BLAKE3-256 digest generation.
 - Added cancellation checks inside long-running stages and between stages, including cancellable chunked file reads, bit conversion, run reduction, Steps Two/Three, digit operations, and BLAKE3 hashing.
-- Added an exact two-state cycle fast-forward for alternating Step One streams, verified against naive repeated passes for all short bit streams.
+- Added exact Step One fast-forwards for alternating two-state cycles and the pathological alternating-prefix/zero-pair suffix trajectory, verified against naive repeated passes for all short bit streams.
 - Implemented output extension normalization, nested parent-directory creation, create-new collision-safe writes, and partial-output cleanup.
 - Implemented Unix 0644 output permissions and Windows read/write/delete owner plus read-only Everyone ACL handling.
 - Implemented the collision menu, Custom Name/Fast Rename behavior, and post-preflight collision-race re-entry without rerunning the transformation.
