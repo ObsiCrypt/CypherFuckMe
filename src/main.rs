@@ -10,13 +10,29 @@ mod random;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static CANCELLED: AtomicBool = AtomicBool::new(false);
+const MAX_ATTEMPTS: usize = 2;
 
 enum WriteDecision {
     Written(PathBuf),
     Skipped,
 }
 
+enum DestinationDecision {
+    Ready(PathBuf),
+    Skipped,
+}
+
 fn main() -> ExitCode {
+    if let Err(error) = ctrlc::set_handler(|| {
+        CANCELLED.store(true, Ordering::SeqCst);
+    }) {
+        eprintln!("Unable to initialize Ctrl+C handling: {error}");
+        return ExitCode::from(1);
+    }
+
     let command = match cli::parse_args(std::env::args_os().skip(1)) {
         Ok(command) => command,
         Err(error) => {
@@ -25,127 +41,203 @@ fn main() -> ExitCode {
         }
     };
 
-    let (bytes, requested_output) = match command {
-        cli::Command::Text { value, output } => match input::text::prepare_text(&value) {
-            Ok(bytes) => (bytes, output),
-            Err(error) => {
-                eprintln!("{error}");
-                return ExitCode::from(1);
-            }
-        },
-        cli::Command::File { input: path, output } => match input::file::read_file(&path) {
-            Ok(bytes) => (bytes, output),
-            Err(error) => {
-                eprintln!("{error}");
-                return ExitCode::from(1);
-            }
-        },
-    };
+    for attempt in 1..=MAX_ATTEMPTS {
+        if is_cancelled() {
+            return cancelled_exit();
+        }
 
-    let mut random = random::ThreadRandom;
-    let mut bar = progress::ProgressBar::new();
-    if let Err(error) = bar.set(0.0) {
-        eprintln!("Unable to render progress: {error}");
-        return ExitCode::from(1);
+        let (bytes, requested_output) = match prepare_command(&command) {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                if is_cancelled() {
+                    return cancelled_exit();
+                }
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+                    return ExitCode::from(1);
+                }
+                continue;
+            }
+        };
+
+        if bytes.is_empty() {
+            let error = "Empty input is not allowed.";
+            if attempt == MAX_ATTEMPTS || !retry_or_exit(error) {
+                return ExitCode::from(1);
+            }
+            continue;
+        }
+
+        let destination = match resolve_destination(&requested_output) {
+            Ok(DestinationDecision::Ready(path)) => path,
+            Ok(DestinationDecision::Skipped) => {
+                println!("Operation skipped.");
+                return ExitCode::SUCCESS;
+            }
+            Err(error) => {
+                if is_cancelled() {
+                    return cancelled_exit();
+                }
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+                    return ExitCode::from(1);
+                }
+                continue;
+            }
+        };
+
+        if is_cancelled() {
+            return cancelled_exit();
+        }
+
+        let mut bar = progress::ProgressBar::new();
+        if let Err(error) = bar.set(0.0) {
+            let message = format!("Unable to render progress: {error}");
+            if attempt == MAX_ATTEMPTS || !retry_or_exit(&message) {
+                return ExitCode::from(1);
+            }
+            continue;
+        }
+
+        let mut random = random::ThreadRandom;
+        let digest = match engine::transform_with_progress(
+            &bytes,
+            &mut random,
+            |stage| {
+                if is_cancelled() {
+                    return Err("Operation cancelled by user.".to_owned());
+                }
+                let percent = (stage as f64 / 6.0) * 99.99;
+                bar.set(percent).map_err(|error| {
+                    format!("Unable to update progress: {error}")
+                })
+            },
+        ) {
+            Ok(digest) => digest,
+            Err(error) => {
+                let _ = bar.clear();
+                if is_cancelled() || error == "Operation cancelled by user." {
+                    return cancelled_exit();
+                }
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+                    return ExitCode::from(1);
+                }
+                continue;
+            }
+        };
+
+        if is_cancelled() {
+            let _ = bar.clear();
+            return cancelled_exit();
+        }
+
+        match output::write_digest(&destination, &digest) {
+            Ok(path) => {
+                if let Err(error) = bar.finish() {
+                    eprintln!("Operation failed.\n\nError: Unable to finish progress display: {error}");
+                    return ExitCode::from(1);
+                }
+                println!("Operation completed successfully.");
+                println!("Output: {}", path.display());
+                return ExitCode::SUCCESS;
+            }
+            Err(error) => {
+                let _ = bar.clear();
+                let message = match error {
+                    output::OutputError::AlreadyExists(path) => {
+                        format!("Output file already exists: {}", path.display())
+                    }
+                    output::OutputError::Io(error) => {
+                        format!("Unable to create output file: {error}")
+                    }
+                };
+                if is_cancelled() {
+                    return cancelled_exit();
+                }
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&message) {
+                    return ExitCode::from(1);
+                }
+            }
+        }
     }
 
-    let digest = match engine::transform_with_progress(&bytes, &mut random, |stage| {
-        let percent = (stage as f64 / 6.0) * 99.99;
-        let _ = bar.set(percent);
-    }) {
-        Ok(digest) => digest,
-        Err(error) => {
-            let _ = bar.clear();
-            eprintln!("Operation failed.\n\nError: {error}");
-            return ExitCode::from(1);
-        }
-    };
+    ExitCode::from(1)
+}
 
-    match write_with_collision_handling(&requested_output, &digest) {
-        Ok(WriteDecision::Written(path)) => {
-            if let Err(error) = bar.finish() {
-                eprintln!("Unable to finish progress display: {error}");
-                return ExitCode::from(1);
-            }
-            println!("Operation completed successfully.");
-            println!("Output: {}", path.display());
-            ExitCode::SUCCESS
+fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String> {
+    match command {
+        cli::Command::Text { value, output } => {
+            let bytes = input::text::prepare_text(value)?;
+            Ok((bytes, output.clone()))
         }
-        Ok(WriteDecision::Skipped) => {
-            let _ = bar.clear();
-            println!("Operation skipped.");
-            ExitCode::SUCCESS
-        }
-        Err(error) => {
-            let _ = bar.clear();
-            eprintln!("Operation failed.\n\nError: {error}");
-            ExitCode::from(1)
+        cli::Command::File { input: path, output } => {
+            let bytes = input::file::read_file(path)?;
+            Ok((bytes, output.clone()))
         }
     }
 }
 
-fn write_with_collision_handling(
-    requested: &Path,
-    digest: &str,
-) -> Result<WriteDecision, String> {
+fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> {
     let mut destination = output::normalize_path(requested)
         .map_err(|error| format!("Invalid output path: {error}"))?;
 
-    loop {
-        match output::write_digest(&destination, digest) {
-            Ok(path) => return Ok(WriteDecision::Written(path)),
-            Err(output::OutputError::AlreadyExists(existing)) => {
-                println!("Output file already exists.\n");
-                println!("[A] Choose another location");
-                println!("[B] Skip");
-                println!("[C] Rename");
-                let choice = prompt_choice("Choose an option: ", &['A', 'B', 'C'])?;
+    if let Some(parent) = destination.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("Unable to create output directory: {error}"))?;
+    }
 
-                match choice {
-                    'A' => {
-                        let entered = prompt_line("Enter another output path: ")?;
-                        if entered.trim().is_empty() {
-                            println!("Invalid choice. Please try again.");
-                            continue;
-                        }
-                        destination = output::normalize_path(Path::new(entered.trim()))
-                            .map_err(|error| format!("Invalid output path: {error}"))?;
-                    }
-                    'B' => return Ok(WriteDecision::Skipped),
-                    'C' => {
-                        println!("[1] Custom Name");
-                        println!("[2] Fast Rename");
-                        let rename_choice = prompt_choice("Choose an option: ", &['1', '2'])?;
-                        let candidate = if rename_choice == '1' {
-                            let name = prompt_line("Enter a filename: ")?;
-                            let name = name.trim();
-                            if name.is_empty()
-                                || Path::new(name).file_name()
-                                    != Some(std::ffi::OsStr::new(name))
-                            {
-                                println!("Invalid filename. Using Fast Rename.");
-                                fast_rename(&existing)
-                            } else {
-                                let custom = existing.parent().unwrap_or(Path::new(".")).join(name);
-                                let custom = output::normalize_path(&custom)
-                                    .map_err(|error| format!("Invalid filename: {error}"))?;
-                                if custom.exists() {
-                                    fast_rename(&existing)
-                                } else {
-                                    custom
-                                }
-                            }
-                        } else {
-                            fast_rename(&existing)
-                        };
-                        destination = candidate;
-                    }
-                    _ => unreachable!(),
+    loop {
+        if !destination.exists() {
+            return Ok(DestinationDecision::Ready(destination));
+        }
+
+        println!("Output file already exists.\n");
+        println!("[A] Choose another location");
+        println!("[B] Skip");
+        println!("[C] Rename");
+        let choice = prompt_choice("Choose an option: ", &['A', 'B', 'C'])?;
+
+        match choice {
+            'A' => {
+                let entered = prompt_line("Enter another output path: ")?;
+                if entered.trim().is_empty() {
+                    println!("Invalid choice. Please try again.");
+                    continue;
+                }
+                destination = output::normalize_path(Path::new(entered.trim()))
+                    .map_err(|error| format!("Invalid output path: {error}"))?;
+                if let Some(parent) = destination.parent() {
+                    std::fs::create_dir_all(parent)
+                        .map_err(|error| format!("Unable to create output directory: {error}"))?;
                 }
             }
-            Err(output::OutputError::Io(error)) => {
-                return Err(format!("Unable to create output file: {error}"));
+            'B' => return Ok(DestinationDecision::Skipped),
+            'C' => {
+                println!("[1] Custom Name");
+                println!("[2] Fast Rename");
+                let rename_choice = prompt_choice("Choose an option: ", &['1', '2'])?;
+                destination = if rename_choice == '1' {
+                    let name = prompt_line("Enter a filename: ")?;
+                    let name = name.trim();
+                    if name.is_empty()
+                        || Path::new(name).file_name()
+                            != Some(std::ffi::OsStr::new(name))
+                    {
+                        println!("Invalid filename. Using Fast Rename.");
+                        fast_rename(&destination)
+                    } else {
+                        let custom = destination.parent().unwrap_or(Path::new(".")).join(name);
+                        let custom = output::normalize_path(&custom)
+                            .map_err(|error| format!("Invalid filename: {error}"))?;
+                        if custom.exists() {
+                            fast_rename(&destination)
+                        } else {
+                            custom
+                        }
+                    }
+                } else {
+                    fast_rename(&destination)
+                };
             }
+            _ => unreachable!(),
         }
     }
 }
@@ -167,13 +259,34 @@ fn fast_rename(existing: &Path) -> PathBuf {
     unreachable!("u64 suffix space exhausted")
 }
 
+fn retry_or_exit(error: &str) -> bool {
+    println!("Operation failed.\n");
+    println!("Error: {error}\n");
+    println!("[A] Retry");
+    println!("[B] Exit");
+
+    match prompt_choice("Choose an option: ", &['A', 'B']) {
+        Ok('A') => true,
+        Ok('B') | Err(_) => false,
+        _ => unreachable!(),
+    }
+}
+
 fn prompt_line(prompt: &str) -> Result<String, String> {
+    if is_cancelled() {
+        return Err("Operation cancelled by user.".to_owned());
+    }
+
     print!("{prompt}");
     io::stdout().flush().map_err(|error| error.to_string())?;
     let mut input = String::new();
     io::stdin()
         .read_line(&mut input)
         .map_err(|error| format!("Unable to read terminal input: {error}"))?;
+
+    if is_cancelled() {
+        return Err("Operation cancelled by user.".to_owned());
+    }
     Ok(input)
 }
 
@@ -194,4 +307,13 @@ fn prompt_choice(prompt: &str, allowed: &[char]) -> Result<char, String> {
         }
         println!("Invalid choice. Please try again.");
     }
+}
+
+fn is_cancelled() -> bool {
+    CANCELLED.load(Ordering::SeqCst)
+}
+
+fn cancelled_exit() -> ExitCode {
+    println!("Operation cancelled by user.");
+    ExitCode::from(1)
 }
