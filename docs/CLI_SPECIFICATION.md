@@ -25,9 +25,9 @@ cypherfuckme file "C:\path\image.png" --output "C:\results\image.cypherfuckme"
 - Text mode treats the argument as literal text and encodes it as UTF-8.
 - File mode treats the argument as one file path and reads raw bytes regardless of extension or format.
 - The user explicitly chooses text or file. V1 does not auto-detect input type.
-- The output path is selected through --output according to the V1 input/output contract.
+- The --output argument is required in both V1 modes. It may identify an output file path or an existing output directory. A trailing path separator marks a directory destination that does not yet exist. Directory destinations use `output.cypherfuckme` for text input and the source filename (with its extension replaced) for file input.
 
-## V2 folder command
+## V2 folder command (frozen; not part of current implementation scope)
 
 ~~~powershell
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
