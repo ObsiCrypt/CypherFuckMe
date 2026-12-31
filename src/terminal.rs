@@ -41,6 +41,19 @@ fn render(message: &str, color: Color, enabled: bool) -> String {
     format!("\x1b[{code}m{message}\x1b[0m")
 }
 
+#[cfg(windows)]
+fn ansi_supported() -> bool {
+    env::var_os("WT_SESSION").is_some()
+        || env::var_os("TERM_PROGRAM").is_some()
+        || env::var_os("ANSICON").is_some()
+        || env::var_os("TERM").is_some()
+}
+
+#[cfg(not(windows))]
+fn ansi_supported() -> bool {
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,15 +78,3 @@ mod tests {
     }
 }
 
-#[cfg(windows)]
-fn ansi_supported() -> bool {
-    env::var_os("WT_SESSION").is_some()
-        || env::var_os("TERM_PROGRAM").is_some()
-        || env::var_os("ANSICON").is_some()
-        || env::var_os("TERM").is_some()
-}
-
-#[cfg(not(windows))]
-fn ansi_supported() -> bool {
-    true
-}
