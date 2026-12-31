@@ -123,7 +123,7 @@ chmod +x "$HOME/.local/opt/cypherfuckme/cypherfuckme"
 
 ## Quick start — Windows
 
-Run these examples in PowerShell from the folder containing `cypherfuckme.exe).
+Run these examples in PowerShell from the folder containing `cypherfuckme.exe`.
 
 ### 1. Transform text
 
