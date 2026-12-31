@@ -142,6 +142,40 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn follows_internal_file_links_but_skips_external_links_and_loops() {
+        use std::os::unix::fs::symlink;
+        let root = temp_dir("links");
+        let outside = temp_dir("outside");
+        fs::write(root.join("source"), [0x41]).unwrap();
+        fs::write(outside.join("external"), [0x42]).unwrap();
+        symlink(root.join("source"), root.join("alias")).unwrap();
+        symlink(outside.join("external"), root.join("external-link")).unwrap();
+        symlink(&root, root.join("loop")).unwrap();
+
+        let bytes = read_directory(&root, &root.join("result.cypherfuckme")).unwrap();
+        assert_eq!(bytes.len(), 2);
+        assert!(bytes.iter().all(|byte| *byte == 0x41));
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(outside).unwrap();
+    }
+
+    #[test]
+    fn excludes_an_existing_output_file_from_the_input_tree() {
+        let root = temp_dir("exclude-output");
+        fs::create_dir(root.join("out")).unwrap();
+        fs::write(root.join("source"), [0x41]).unwrap();
+        let output = root.join("out").join("result.cypherfuckme");
+        fs::write(&output, [0x42, 0x43]).unwrap();
+
+        let bytes = read_directory(&root, &output).unwrap();
+        assert_eq!(bytes, vec![0x41]);
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn rejects_a_tree_with_no_nonempty_files() {
         let root = temp_dir("empty-tree");
