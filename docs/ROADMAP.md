@@ -8,19 +8,21 @@ Project: Cypher Fuck Me (CFM)
 |---|---|---|
 | Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
 | Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Documentation baseline recorded |
-| Phase 3 | Rust project foundation and CLI implementation | Not started; requires explicit implementation authorization |
+| Phase 3 | Rust project foundation and CLI/input/output infrastructure | Started: Cargo manifest and module scaffold committed; runtime behavior pending |
 | Phase 4 | Implement the six transformation stages | Not started |
 | Phase 5 | Unit, integration, boundary, platform, and acceptance tests | Not started |
 | Phase 6 | V1 release | Not started |
 | Phase 7 | V2 recursive directory support | Specification recorded; implementation not started |
 
-## Phase 2 completion criteria
+## Phase 3 remaining acceptance criteria
 
-- V1 algorithm and random engine documented.
-- V1 CLI, output naming, collision, retry, cancellation, terminal, and progress behavior documented.
-- V2 traversal, symbolic links, aggregation, permissions, output ownership, retry, and progress documented.
-- README, architecture, test strategy, master plan, roadmap, and decision register aligned.
-- No implementation or executable tests performed.
+- CLI parses the approved text and file commands.
+- Empty input is rejected before progress begins.
+- Text is encoded as UTF-8 and files are read as raw bytes.
+- Approved random and BLAKE3 dependencies are integrated behind testable interfaces.
+- Output path normalization, collision handling, safe writing, and permissions are implemented.
+- V1 progress reporting is implemented.
+- Cargo formatting, compilation, and relevant tests pass.
 
 ## Release gates
 
