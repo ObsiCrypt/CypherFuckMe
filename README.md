@@ -6,7 +6,7 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 3 Rust project foundation started. The current source tree is scaffolding only; CFM is not yet operational.
+> Status: Phase 3 is in progress. V1 CLI parsing and input preparation have been implemented, but the transformation and output pipeline is not yet operational.
 
 CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
@@ -14,10 +14,14 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 
 ## Current implementation status
 
-- Cargo package and initial Rust module layout have been created.
+- Cargo package and Rust module layout have been created.
 - `rand` and `blake3` dependencies are declared.
-- CLI behavior, input acquisition, transformation, output handling, permissions, and progress reporting are not implemented yet.
-- No build or executable tests have been run in this phase so far.
+- V1 command parsing supports the approved `text` and `file` command forms.
+- Text input is prepared as UTF-8 bytes.
+- Individual files are read as raw bytes, with zero-byte files rejected.
+- Initial unit tests have been added for CLI parsing and input handling.
+- Transformation, digest generation, output handling, permissions, progress reporting, and retry behavior remain unimplemented.
+- No Cargo build, formatting check, or test execution has been performed yet.
 
 ## Version scope
 
@@ -72,7 +76,7 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-These are the approved target commands; they are not yet implemented in the current scaffold.
+V1 text and file command parsing and input preparation are implemented. The commands are not yet end-to-end operational because the transformation and output stages are pending. V2 folder mode is specified but not implemented.
 
 ## Randomness
 
