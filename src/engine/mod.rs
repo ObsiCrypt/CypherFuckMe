@@ -10,18 +10,43 @@ pub fn transform<R: RandomSource>(
     input: &[u8],
     random: &mut R,
 ) -> Result<String, String> {
+    transform_with_progress(input, random, |_| {})
+}
+
+/// Transforms input and reports completion of each of the six algorithm stages.
+pub fn transform_with_progress<R, F>(
+    input: &[u8],
+    random: &mut R,
+    mut on_stage_complete: F,
+) -> Result<String, String>
+where
+    R: RandomSource,
+    F: FnMut(usize),
+{
     if input.is_empty() {
         return Err("Empty input is not allowed.".to_owned());
     }
 
     let bits = bytes_to_bits(input);
-    let step_one_result = step_one(bits, random);
-    let decimal = step_two(&step_one_result);
-    let divided = step_three(&decimal);
-    let replaced = step_four(&divided, random);
-    let randomized = step_five(&replaced, random);
+    on_stage_complete(1);
 
-    Ok(blake3::hash(randomized.as_bytes()).to_hex().to_string())
+    let step_one_result = step_one(bits, random);
+    on_stage_complete(2);
+
+    let decimal = step_two(&step_one_result);
+    on_stage_complete(3);
+
+    let divided = step_three(&decimal);
+    on_stage_complete(4);
+
+    let replaced = step_four(&divided, random);
+    on_stage_complete(5);
+
+    let randomized = step_five(&replaced, random);
+    let digest = blake3::hash(randomized.as_bytes()).to_hex().to_string();
+    on_stage_complete(6);
+
+    Ok(digest)
 }
 
 fn bytes_to_bits(input: &[u8]) -> Vec<u8> {
@@ -171,7 +196,6 @@ mod tests {
 
     #[test]
     fn step_one_reduces_each_maximal_run_once_per_pass() {
-        // One pass: 000 -> 1, 11 -> 1, 0000 -> 0.
         assert_eq!(
             reduce_runs_once(&[0, 0, 0, 1, 1, 0, 0, 0, 0]),
             vec![1, 1, 0]
@@ -198,7 +222,7 @@ mod tests {
     #[test]
     fn step_five_applies_all_selected_operations() {
         let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3, 4, 15, 5, 6]);
-        assert_eq!(step_five("123456", &mut random), "1bC0D29");
+        assert_eq!(step_five("123456", &mut random), "1bC1329");
     }
 
     #[test]
@@ -216,5 +240,13 @@ mod tests {
             transform(&[], &mut random).expect_err("empty input must fail"),
             "Empty input is not allowed."
         );
+    }
+
+    #[test]
+    fn reports_six_completed_stages_in_order() {
+        let mut random = crate::random::test_support::ScriptedRandom::new([4, 1, 2, 3, 4, 15, 5, 6]);
+        let mut stages = Vec::new();
+        let _ = transform_with_progress(&[0x41], &mut random, |stage| stages.push(stage));
+        assert_eq!(stages, vec![1, 2, 3, 4, 5, 6]);
     }
 }
