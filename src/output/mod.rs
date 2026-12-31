@@ -164,4 +164,32 @@ mod tests {
         let result = write_digest(Path::new("unused"), "not-a-digest");
         assert!(matches!(result, Err(OutputError::Io(_))));
     }
+
+    #[test]
+    fn writes_exact_digest_and_never_overwrites() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("system clock")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("cfm-output-{unique}"));
+        fs::create_dir_all(&directory).expect("create fixture directory");
+        let requested = directory.join("result.txt");
+        let digest = "a".repeat(64);
+
+        let path = write_digest(&requested, &digest).expect("write digest");
+        assert_eq!(path.file_name().expect("filename"), "result.cypherfuckme");
+        assert_eq!(fs::read_to_string(&path).expect("read output"), digest);
+
+        let collision = write_digest(&requested, &"b".repeat(64));
+        assert!(matches!(collision, Err(OutputError::AlreadyExists(_))));
+        assert_eq!(fs::read_to_string(&path).expect("read preserved output"), "a".repeat(64));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(&path).expect("metadata").permissions().mode() & 0o777, 0o644);
+        }
+
+        fs::remove_dir_all(directory).expect("remove fixture directory");
+    }
 }
