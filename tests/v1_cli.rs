@@ -6,7 +6,10 @@ use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn fixture_dir(label: &str) -> std::path::PathBuf {
-    let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let id = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
     let path = std::env::temp_dir().join(format!("cfm-integration-{label}-{id}"));
     fs::create_dir_all(&path).unwrap();
     path
@@ -14,7 +17,9 @@ fn fixture_dir(label: &str) -> std::path::PathBuf {
 
 fn is_digest(value: &str) -> bool {
     value.len() == 64
-        && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 #[test]
@@ -27,7 +32,11 @@ fn text_mode_writes_one_digest_to_the_requested_extension() {
         .output()
         .expect("run CFM");
 
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let actual_path = directory.join("result.cypherfuckme");
     let digest = fs::read_to_string(&actual_path).expect("read output digest");
     assert!(is_digest(&digest));
@@ -51,7 +60,11 @@ fn file_mode_preserves_source_and_writes_a_digest() {
         .output()
         .expect("run CFM");
 
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert_eq!(fs::read(&source).unwrap(), original);
     let digest = fs::read_to_string(directory.join("output.cypherfuckme")).unwrap();
     assert!(is_digest(&digest));

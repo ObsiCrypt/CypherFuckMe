@@ -24,7 +24,11 @@ impl ProgressBar {
         let percent = percent.clamp(0.0, 100.0);
         let filled = ((percent / 100.0) * BAR_WIDTH as f64).floor() as usize;
         let empty = BAR_WIDTH - filled;
-        let (full, blank) = if self.unicode { ('█', '░') } else { ('#', '-') };
+        let (full, blank) = if self.unicode {
+            ('█', '░')
+        } else {
+            ('#', '-')
+        };
 
         print!(
             "\r[{}{}] {:>6.2}%",
@@ -61,9 +65,7 @@ impl Default for ProgressBar {
 }
 
 fn unicode_supported() -> bool {
-    if std::env::var_os("WT_SESSION").is_some()
-        || std::env::var_os("TERM_PROGRAM").is_some()
-    {
+    if std::env::var_os("WT_SESSION").is_some() || std::env::var_os("TERM_PROGRAM").is_some() {
         return true;
     }
 

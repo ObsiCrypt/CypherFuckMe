@@ -42,7 +42,10 @@ pub(crate) mod test_support {
     impl RandomSource for ScriptedRandom {
         fn range_usize(&mut self, low: usize, high: usize) -> usize {
             let value = self.values.pop_front().expect("scripted RNG exhausted");
-            assert!((low..=high).contains(&value), "scripted RNG value outside requested range");
+            assert!(
+                (low..=high).contains(&value),
+                "scripted RNG value outside requested range"
+            );
             value
         }
     }

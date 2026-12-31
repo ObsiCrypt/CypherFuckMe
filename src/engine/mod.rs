@@ -6,10 +6,7 @@
 use crate::random::RandomSource;
 
 /// Transforms non-empty input bytes and returns the lowercase BLAKE3-256 hex digest.
-pub fn transform<R: RandomSource>(
-    input: &[u8],
-    random: &mut R,
-) -> Result<String, String> {
+pub fn transform<R: RandomSource>(input: &[u8], random: &mut R) -> Result<String, String> {
     transform_with_progress(input, random, |_| {})
 }
 
@@ -165,7 +162,9 @@ fn step_four<R: RandomSource, C: FnMut() -> bool>(
     let mut output = String::with_capacity(digits.len());
     for character in digits.chars() {
         check_cancelled(is_cancelled)?;
-        let original = character.to_digit(10).expect("Step Three emits decimal digits") as usize;
+        let original = character
+            .to_digit(10)
+            .expect("Step Three emits decimal digits") as usize;
         let replacement = loop {
             let candidate = random.range_usize(1, 9);
             if candidate != original {
@@ -186,7 +185,9 @@ fn step_five<R: RandomSource, C: FnMut() -> bool>(
 
     for character in digits.chars() {
         check_cancelled(is_cancelled)?;
-        let digit = character.to_digit(10).expect("Step Four emits decimal digits") as usize;
+        let digit = character
+            .to_digit(10)
+            .expect("Step Four emits decimal digits") as usize;
         match random.range_usize(1, 6) {
             1 => output.push(character),
             2 => output.push(char::from(b'a' + (digit as u8 - 1))),
@@ -259,23 +260,26 @@ mod tests {
     #[test]
     fn step_four_replaces_each_digit_with_a_different_value() {
         let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3, 4]);
-        assert_eq!(step_four("0123", &mut random, &mut || false).expect("not cancelled"), "1234");
+        assert_eq!(
+            step_four("0123", &mut random, &mut || false).expect("not cancelled"),
+            "1234"
+        );
     }
 
     #[test]
     fn step_five_applies_all_selected_operations() {
         let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3, 4, 15, 5, 6]);
-        assert_eq!(step_five("123456", &mut random, &mut || false).expect("not cancelled"), "1bC1329");
+        assert_eq!(
+            step_five("123456", &mut random, &mut || false).expect("not cancelled"),
+            "1bC1329"
+        );
     }
 
     #[test]
     fn step_one_selects_iteration_count_once_and_reuses_it() {
         let mut random = crate::random::test_support::ScriptedRandom::new([4]);
-        let result = step_one(
-            vec![0, 1, 0, 0, 0, 0, 0, 1],
-            &mut random,
-            &mut || false,
-        ).expect("step one should complete");
+        let result = step_one(vec![0, 1, 0, 0, 0, 0, 0, 1], &mut random, &mut || false)
+            .expect("step one should complete");
         assert_eq!(result, vec![0, 1, 0, 1]);
     }
 
@@ -322,7 +326,8 @@ mod tests {
 
     #[test]
     fn reports_six_completed_stages_in_order() {
-        let mut random = crate::random::test_support::ScriptedRandom::new([4, 1, 2, 3, 4, 15, 5, 6]);
+        let mut random =
+            crate::random::test_support::ScriptedRandom::new([4, 1, 2, 3, 4, 15, 5, 6]);
         let mut stages = Vec::new();
         let _ = transform_with_progress(&[0x41], &mut random, |stage| stages.push(stage));
         assert_eq!(stages, vec![1, 2, 3, 4, 5, 6]);

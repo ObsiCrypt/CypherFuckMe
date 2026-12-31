@@ -139,7 +139,9 @@ fn main() -> ExitCode {
         match output::write_digest(&destination, &digest) {
             Ok(path) => {
                 if let Err(error) = bar.finish() {
-                    eprintln!("Operation failed.\n\nError: Unable to finish progress display: {error}");
+                    eprintln!(
+                        "Operation failed.\n\nError: Unable to finish progress display: {error}"
+                    );
                     return ExitCode::from(1);
                 }
                 println!("Operation completed successfully.");
@@ -175,11 +177,17 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
             let bytes = input::text::prepare_text(value)?;
             Ok((bytes, output.clone()))
         }
-        cli::Command::File { input: path, output } => {
+        cli::Command::File {
+            input: path,
+            output,
+        } => {
             let bytes = input::file::read_file(path)?;
             Ok((bytes, output.clone()))
         }
-        cli::Command::Folder { input: path, output } => {
+        cli::Command::Folder {
+            input: path,
+            output,
+        } => {
             let default_output = if let Some(output) = output {
                 output.clone()
             } else {
@@ -241,8 +249,7 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
                     let name = prompt_line("Enter a filename: ")?;
                     let name = name.trim();
                     if name.is_empty()
-                        || Path::new(name).file_name()
-                            != Some(std::ffi::OsStr::new(name))
+                        || Path::new(name).file_name() != Some(std::ffi::OsStr::new(name))
                     {
                         println!("Invalid filename. Using Fast Rename.");
                         fast_rename(&destination)

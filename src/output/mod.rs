@@ -38,7 +38,10 @@ impl From<io::Error> for OutputError {
 /// force the .cypherfuckme extension.
 pub fn normalize_path(requested: &Path) -> io::Result<PathBuf> {
     if requested.as_os_str().is_empty() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "Output path cannot be empty."));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Output path cannot be empty.",
+        ));
     }
 
     let absolute = if requested.is_absolute() {
@@ -56,7 +59,9 @@ pub fn normalize_path(requested: &Path) -> io::Result<PathBuf> {
 /// without ever replacing an existing file.
 pub fn write_digest(requested: &Path, digest: &str) -> Result<PathBuf, OutputError> {
     if digest.len() != 64
-        || !digest.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        || !digest
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     {
         return Err(OutputError::Io(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -86,7 +91,10 @@ pub fn write_digest(requested: &Path, digest: &str) -> Result<PathBuf, OutputErr
         Err(error) => return Err(OutputError::Io(error)),
     };
 
-    if let Err(error) = file.write_all(digest.as_bytes()).and_then(|()| file.flush()) {
+    if let Err(error) = file
+        .write_all(digest.as_bytes())
+        .and_then(|()| file.flush())
+    {
         drop(file);
         let _ = fs::remove_file(&path);
         return Err(OutputError::Io(error));
@@ -114,11 +122,15 @@ fn apply_output_permissions(path: &Path) -> io::Result<()> {
         use std::process::Command;
         let identity = Command::new("whoami").output()?;
         if !identity.status.success() {
-            return Err(io::Error::other("Could not determine the current Windows user."));
+            return Err(io::Error::other(
+                "Could not determine the current Windows user.",
+            ));
         }
         let account = String::from_utf8_lossy(&identity.stdout).trim().to_owned();
         if account.is_empty() {
-            return Err(io::Error::other("Could not determine the current Windows user."));
+            return Err(io::Error::other(
+                "Could not determine the current Windows user.",
+            ));
         }
 
         // icacls is a Windows inbox utility. Disable inherited grants, give the
@@ -181,12 +193,18 @@ mod tests {
 
         let collision = write_digest(&requested, &"b".repeat(64));
         assert!(matches!(collision, Err(OutputError::AlreadyExists(_))));
-        assert_eq!(fs::read_to_string(&path).expect("read preserved output"), "a".repeat(64));
+        assert_eq!(
+            fs::read_to_string(&path).expect("read preserved output"),
+            "a".repeat(64)
+        );
 
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            assert_eq!(fs::metadata(&path).expect("metadata").permissions().mode() & 0o777, 0o644);
+            assert_eq!(
+                fs::metadata(&path).expect("metadata").permissions().mode() & 0o777,
+                0o644
+            );
         }
 
         fs::remove_dir_all(directory).expect("remove fixture directory");

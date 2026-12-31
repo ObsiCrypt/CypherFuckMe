@@ -6,9 +6,8 @@ use std::fs;
 use std::path::Path;
 
 pub fn read_file(path: &Path) -> Result<Vec<u8>, String> {
-    let bytes = fs::read(path).map_err(|error| {
-        format!("Could not read input file '{}': {error}", path.display())
-    })?;
+    let bytes = fs::read(path)
+        .map_err(|error| format!("Could not read input file '{}': {error}", path.display()))?;
 
     if bytes.is_empty() {
         return Err("Empty input is not allowed.".to_owned());

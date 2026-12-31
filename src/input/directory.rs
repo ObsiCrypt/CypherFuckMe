@@ -6,10 +6,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub fn read_directory(root: &Path, output: &Path) -> Result<Vec<u8>, String> {
-    let canonical_root = fs::canonicalize(root)
-        .map_err(|error| format!("Could not access input directory '{}': {error}", root.display()))?;
+    let canonical_root = fs::canonicalize(root).map_err(|error| {
+        format!(
+            "Could not access input directory '{}': {error}",
+            root.display()
+        )
+    })?;
     if !canonical_root.is_dir() {
-        return Err(format!("Input path is not a directory: '{}'", root.display()));
+        return Err(format!(
+            "Input path is not a directory: '{}'",
+            root.display()
+        ));
     }
 
     let canonical_output = canonical_output_path(output);
@@ -50,13 +57,19 @@ fn collect(
     aggregate: &mut Vec<u8>,
     is_root: bool,
 ) -> Result<(), String> {
-    let canonical_directory = fs::canonicalize(directory)
-        .map_err(|error| format!("Could not resolve directory '{}': {error}", directory.display()))?;
+    let canonical_directory = fs::canonicalize(directory).map_err(|error| {
+        format!(
+            "Could not resolve directory '{}': {error}",
+            directory.display()
+        )
+    })?;
 
     if !canonical_directory.starts_with(root) {
         return Ok(());
     }
-    if output.is_some_and(|excluded| canonical_directory == excluded || canonical_directory.starts_with(excluded)) {
+    if output.is_some_and(|excluded| {
+        canonical_directory == excluded || canonical_directory.starts_with(excluded)
+    }) {
         return Ok(());
     }
     if ancestors.contains(&canonical_directory) {
@@ -72,12 +85,20 @@ fn collect(
         }
         Err(error) => {
             ancestors.pop();
-            return Err(format!("Could not read input directory '{}': {error}", directory.display()));
+            return Err(format!(
+                "Could not read input directory '{}': {error}",
+                directory.display()
+            ));
         }
     };
 
     for entry in entries {
-        let entry = entry.map_err(|error| format!("Could not enumerate directory '{}': {error}", directory.display()))?;
+        let entry = entry.map_err(|error| {
+            format!(
+                "Could not enumerate directory '{}': {error}",
+                directory.display()
+            )
+        })?;
         let path = entry.path();
         let metadata = match fs::metadata(&path) {
             Ok(metadata) => metadata,
@@ -85,7 +106,12 @@ fn collect(
                 // Broken or inaccessible links are not eligible input.
                 continue;
             }
-            Err(error) => return Err(format!("Could not inspect input '{}': {error}", path.display())),
+            Err(error) => {
+                return Err(format!(
+                    "Could not inspect input '{}': {error}",
+                    path.display()
+                ));
+            }
         };
 
         let canonical = match fs::canonicalize(&path) {
@@ -105,8 +131,9 @@ fn collect(
             }
             collect(&path, root, output, ancestors, aggregate, false)?;
         } else if metadata.is_file() {
-            let bytes = fs::read(&path)
-                .map_err(|error| format!("Could not read input file '{}': {error}", path.display()))?;
+            let bytes = fs::read(&path).map_err(|error| {
+                format!("Could not read input file '{}': {error}", path.display())
+            })?;
             if !bytes.is_empty() {
                 aggregate.extend_from_slice(&bytes);
             }
@@ -123,7 +150,10 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn temp_dir(label: &str) -> PathBuf {
-        let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let id = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let path = std::env::temp_dir().join(format!("cfm-{label}-{id}"));
         fs::create_dir_all(&path).unwrap();
         path

@@ -16,7 +16,10 @@ mod tests {
 
     #[test]
     fn encodes_text_as_utf8() {
-        assert_eq!(prepare_text("Aé").expect("valid text"), vec![0x41, 0xC3, 0xA9]);
+        assert_eq!(
+            prepare_text("Aé").expect("valid text"),
+            vec![0x41, 0xC3, 0xA9]
+        );
     }
 
     #[test]
