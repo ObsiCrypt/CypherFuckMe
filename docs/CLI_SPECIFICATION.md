@@ -38,6 +38,12 @@ cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 - If omitted, create the output in the process Current Working Directory and use the input directory's name with the .cypherfuckme extension.
 - The entire eligible directory tree becomes one byte stream and one output file.
 
+## Help and version
+
+- `cypherfuckme --help` and `cypherfuckme -h` display V1 usage and exit 0.
+- `cypherfuckme --version` and `cypherfuckme -V` display the package version and exit 0.
+- V1 help lists only the supported text and file commands. The experimental V2 folder command is intentionally omitted while V2 is frozen.
+
 ## Output naming
 
 - The final extension is always .cypherfuckme.
