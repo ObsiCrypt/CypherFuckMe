@@ -49,6 +49,7 @@ cargo fmt --all -- --check
 cargo check --all-targets --locked
 cargo test --all-targets --locked
 cargo clippy --all-targets --locked -- -D warnings
+cargo build --release --locked
 ~~~
 
 Changes are validated by GitHub Actions on Ubuntu and Windows. All matrix jobs must pass.
