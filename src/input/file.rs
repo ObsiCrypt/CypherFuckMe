@@ -14,6 +14,7 @@ pub struct PreparedFile {
 }
 
 impl PreparedFile {
+    #[cfg(test)]
     pub fn read_all(self) -> Result<Vec<u8>, String> {
         self.read_all_with_cancel(|| false)
     }
