@@ -54,8 +54,14 @@ mod tests {
     fn supported_terminal_colors_use_semantic_ansi_codes() {
         assert_eq!(render("ok", Color::Success, true), "\x1b[32mok\x1b[0m");
         assert_eq!(render("error", Color::Error, true), "\x1b[31merror\x1b[0m");
-        assert_eq!(render("warning", Color::Warning, true), "\x1b[33mwarning\x1b[0m");
-        assert_eq!(render("info", Color::Information, true), "\x1b[36minfo\x1b[0m");
+        assert_eq!(
+            render("warning", Color::Warning, true),
+            "\x1b[33mwarning\x1b[0m"
+        );
+        assert_eq!(
+            render("info", Color::Information, true),
+            "\x1b[36minfo\x1b[0m"
+        );
     }
 }
 
