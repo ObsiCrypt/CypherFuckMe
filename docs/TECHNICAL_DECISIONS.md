@@ -100,7 +100,7 @@ Resolved in the current implementation:
 - Windows output permissions: the Windows inbox whoami and icacls utilities identify the creating account and apply read/write/delete access for that account plus read-only access for Everyone.
 - Terminal colors: emitted only when the selected output stream is a terminal and ANSI support is available; NO_COLOR and TERM=dumb force plain text.
 - Dependency resolution: Cargo.lock is committed and CI uses --locked.
-- Step One alternating streams are fast-forwarded through their exact two-state complement cycle; exhaustive short-stream tests compare this optimization with naive repeated passes.
+- Step One alternating streams are fast-forwarded through their exact two-state complement cycle. The pathological alternating-prefix/zero-pair suffix trajectory is also fast-forwarded algebraically. Exhaustive short-stream tests compare both optimizations with naive repeated passes.
 - V1 file input is opened and its first byte checked before progress to reject empty/unreadable inputs. Remaining bytes are read in cancellable 64 KiB chunks after the bar starts.
 - V1 text materialization begins after the bar starts. Progress remains at 0% during input materialization, advances equally across six algorithm stages to 99.99%, and reaches 100% only after output writing and permissions succeed.
 - V1 help/version flags are handled without entering the processing pipeline.
