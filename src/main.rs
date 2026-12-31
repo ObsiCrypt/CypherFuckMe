@@ -6,6 +6,7 @@ mod input;
 mod output;
 mod progress;
 mod random;
+mod terminal;
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -26,14 +27,14 @@ fn main() -> ExitCode {
     if let Err(error) = ctrlc::set_handler(|| {
         CANCELLED.store(true, Ordering::SeqCst);
     }) {
-        eprintln!("Unable to initialize Ctrl+C handling: {error}");
+        eprintln!("{}", terminal::colorize(&format!("Unable to initialize Ctrl+C handling: {error}"), terminal::Color::Error, true));
         return ExitCode::from(1);
     }
 
     let command = match cli::parse_args(std::env::args_os().skip(1)) {
         Ok(command) => command,
         Err(error) => {
-            eprintln!("{error}");
+            eprintln!("{}", terminal::colorize(&error.to_string(), terminal::Color::Error, true));
             return ExitCode::from(1);
         }
     };
@@ -67,7 +68,7 @@ fn main() -> ExitCode {
         let destination = match resolve_destination(&requested_output) {
             Ok(DestinationDecision::Ready(path)) => path,
             Ok(DestinationDecision::Skipped) => {
-                println!("Operation skipped.");
+                println!("{}", terminal::colorize("Operation skipped.", terminal::Color::Information, false));
                 return ExitCode::SUCCESS;
             }
             Err(error) => {
@@ -141,8 +142,8 @@ fn main() -> ExitCode {
                     );
                     return ExitCode::from(1);
                 }
-                println!("Operation completed successfully.");
-                println!("Output: {}", path.display());
+                println!("{}", terminal::colorize("Operation completed successfully.", terminal::Color::Success, false));
+                println!("{}", terminal::colorize(&format!("Output: {}", path.display()), terminal::Color::Information, false));
                 return ExitCode::SUCCESS;
             }
             Ok(None) => {
@@ -252,7 +253,7 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
             'A' => {
                 let entered = prompt_line("Enter another output path: ")?;
                 if entered.trim().is_empty() {
-                    println!("Invalid choice. Please try again.");
+                    println!("{}", terminal::colorize("Invalid choice. Please try again.", terminal::Color::Warning, false));
                     continue;
                 }
                 destination = output::normalize_path(Path::new(entered.trim()))
@@ -273,7 +274,7 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
                     if name.is_empty()
                         || Path::new(name).file_name() != Some(std::ffi::OsStr::new(name))
                     {
-                        println!("Invalid filename. Using Fast Rename.");
+                        println!("{}", terminal::colorize("Invalid filename. Using Fast Rename.", terminal::Color::Warning, false));
                         fast_rename(&destination)
                     } else {
                         let custom = destination.parent().unwrap_or(Path::new(".")).join(name);
@@ -327,7 +328,7 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
         Ok('B') => false,
         Ok(_) => false,
         Err(_) if is_cancelled() => {
-            println!("Operation cancelled by user.");
+            println!("{}", terminal::colorize("Operation cancelled by user.", terminal::Color::Warning, false));
             false
         }
         Err(_) => false,
@@ -339,7 +340,7 @@ fn prompt_line(prompt: &str) -> Result<String, String> {
         return Err("Operation cancelled by user.".to_owned());
     }
 
-    print!("{prompt}");
+    print!("{}", terminal::colorize(prompt, terminal::Color::Information, false));
     io::stdout().flush().map_err(|error| error.to_string())?;
 
     // Read on a worker so the main thread can observe Ctrl+C even when stdin
