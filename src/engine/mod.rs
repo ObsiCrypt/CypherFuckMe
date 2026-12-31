@@ -28,21 +28,22 @@ where
     }
 
     let bits = bytes_to_bits(input);
-    on_stage_complete(1);
 
     let step_one_result = step_one(bits, random);
-    on_stage_complete(2);
+    on_stage_complete(1);
 
     let decimal = step_two(&step_one_result);
-    on_stage_complete(3);
+    on_stage_complete(2);
 
     let divided = step_three(&decimal);
-    on_stage_complete(4);
+    on_stage_complete(3);
 
     let replaced = step_four(&divided, random);
-    on_stage_complete(5);
+    on_stage_complete(4);
 
     let randomized = step_five(&replaced, random);
+    on_stage_complete(5);
+
     let digest = blake3::hash(randomized.as_bytes()).to_hex().to_string();
     on_stage_complete(6);
 
