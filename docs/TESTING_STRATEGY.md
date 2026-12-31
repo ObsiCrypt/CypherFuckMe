@@ -4,7 +4,17 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Testing Strategy
 
-This document defines tests required before implementation can be accepted. No executable tests are run as part of this documentation update.
+This document defines the automated and platform-acceptance tests required before implementation can be accepted. GitHub Actions runs formatting, compilation, the complete test suite, and Clippy on Ubuntu and Windows.
+
+## Existing automated coverage
+
+- Deterministic tests cover bit conversion, one-pass run reduction, Step One iteration-count reuse, Step Two short groups, Step Three grouping/division, Step Four redraw behavior, Step Five operations, primality, and BLAKE3 output.
+- Input tests cover UTF-8 preparation, raw file bytes, and empty-input rejection.
+- Output tests cover extension normalization, digest validation, exact serialization, collision safety, and Unix permission bits; Windows CI executes the Windows ACL path.
+- Directory unit tests cover recursive raw-byte aggregation, hidden files, empty-file skipping, empty-tree rejection, internal/external symbolic links, loops, duplicate link targets, and output exclusion on Unix.
+- V1 CLI integration tests cover text mode, binary file mode/source preservation, empty text rejection, and collision Skip.
+- The complete suite has passed on both Ubuntu and Windows in the latest completed CI baseline. Additional changes must pass the same checks.
+
 
 ## Random engine
 
