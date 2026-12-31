@@ -116,7 +116,8 @@ fn step_one<R: RandomSource, C: FnMut() -> bool>(
             break;
         }
 
-        if let Some(fast_forwarded) = fast_forward_zero_pair_suffix(&bits, remaining, is_cancelled)? {
+        if let Some(fast_forwarded) = fast_forward_zero_pair_suffix(&bits, remaining, is_cancelled)?
+        {
             bits = fast_forwarded;
             break;
         }
