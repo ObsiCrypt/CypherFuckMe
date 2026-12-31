@@ -235,14 +235,21 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
     match command {
         cli::Command::Text { value, output } => {
             let bytes = input::text::prepare_text(value)?;
-            Ok((bytes, output.clone()))
+            let destination = resolve_v1_output(output, "output.cypherfuckme");
+            Ok((bytes, destination))
         }
         cli::Command::File {
             input: path,
             output,
         } => {
             let bytes = input::file::read_file(path)?;
-            Ok((bytes, output.clone()))
+            let filename = path.file_name().ok_or_else(|| {
+                "Could not determine input filename for default output.".to_owned()
+            })?;
+            let mut default_name = PathBuf::from(filename);
+            default_name.set_extension(output::OUTPUT_EXTENSION);
+            let destination = resolve_v1_output(output, &default_name.to_string_lossy());
+            Ok((bytes, destination))
         }
         cli::Command::Folder {
             input: path,
@@ -263,6 +270,26 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
             let bytes = input::directory::read_directory(path, &normalized_output)?;
             Ok((bytes, normalized_output))
         }
+    }
+}
+
+fn resolve_v1_output(requested: &Path, default_filename: &str) -> PathBuf {
+    let is_directory = requested.is_dir() || {
+        let raw = requested.as_os_str().to_string_lossy();
+        #[cfg(windows)]
+        {
+            raw.ends_with('/') || raw.ends_with('\\')
+        }
+        #[cfg(not(windows))]
+        {
+            raw.ends_with('/')
+        }
+    };
+
+    if is_directory {
+        requested.join(default_filename)
+    } else {
+        requested.to_path_buf()
     }
 }
 
