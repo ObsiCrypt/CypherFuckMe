@@ -214,7 +214,7 @@ fn is_prime(value: usize) -> bool {
     if value == 2 {
         return true;
     }
-    if value % 2 == 0 {
+    if value.is_multiple_of(2) {
         return false;
     }
 
