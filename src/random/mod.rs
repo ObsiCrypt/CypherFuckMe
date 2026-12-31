@@ -2,3 +2,48 @@
 
 //! Random sampling abstraction backed by the approved rand crate.
 //! Normative behavior: docs/RANDOM_ENGINE.md.
+
+/// Supplies uniformly distributed values from inclusive integer ranges.
+///
+/// Tests can provide a scripted implementation; production uses ThreadRandom.
+pub trait RandomSource {
+    fn range_usize(&mut self, low: usize, high: usize) -> usize;
+}
+
+/// Production random source backed by rand's thread-local generator.
+#[derive(Debug, Default)]
+pub struct ThreadRandom;
+
+impl RandomSource for ThreadRandom {
+    fn range_usize(&mut self, low: usize, high: usize) -> usize {
+        use rand::Rng;
+        let mut rng = rand::rng();
+        rng.random_range(low..=high)
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod test_support {
+    use super::RandomSource;
+    use std::collections::VecDeque;
+
+    pub struct ScriptedRandom {
+        values: VecDeque<usize>,
+    }
+
+    impl ScriptedRandom {
+        pub fn new(values: impl IntoIterator<Item = usize>) -> Self {
+            Self {
+                values: values.into_iter().collect(),
+            }
+        }
+    }
+
+    impl RandomSource for ScriptedRandom {
+        fn range_usize(&mut self, low: usize, high: usize) -> usize {
+            let value = self.values.pop_front().expect("scripted RNG exhausted");
+            assert!((low..=high).contains(&value), "scripted RNG value outside requested range");
+            value
+        }
+    }
+}
