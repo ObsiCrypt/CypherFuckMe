@@ -40,7 +40,9 @@ fn text_mode_writes_one_digest_to_the_requested_extension() {
     let actual_path = directory.join("result.cypherfuckme");
     let digest = fs::read_to_string(&actual_path).expect("read output digest");
     assert!(is_digest(&digest));
-    assert!(String::from_utf8_lossy(&output.stdout).contains(&actual_path.display().to_string()));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("100.00%"));
+    assert!(stdout.contains(&actual_path.display().to_string()));
     fs::remove_dir_all(directory).unwrap();
 }
 
@@ -90,7 +92,9 @@ fn collision_skip_does_not_replace_existing_output() {
     let output = child.wait_with_output().expect("wait for CFM");
 
     assert!(output.status.success());
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Operation skipped."));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Operation skipped."));
+    assert!(!stdout.contains('%'));
     assert_eq!(fs::read_to_string(&output_path).unwrap(), "existing");
     fs::remove_dir_all(directory).unwrap();
 }
@@ -626,5 +630,52 @@ fn large_alternating_file_completes_and_preserves_source() {
         &fs::read_to_string(directory.join("large-output.cypherfuckme"))
             .expect("read large output")
     ));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn unicode_text_input_is_processed_as_utf8() {
+    let directory = fixture_dir("unicode-text");
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "مرحبا Café — CFM", "--output"])
+        .arg(directory.join("unicode"))
+        .output()
+        .expect("run CFM with Unicode text");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(is_digest(
+        &fs::read_to_string(directory.join("unicode.cypherfuckme"))
+            .expect("read Unicode text output")
+    ));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("100.00%"));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn output_directory_creation_failure_reports_error_and_stops() {
+    let directory = fixture_dir("output-dir-failure");
+    let blocker = directory.join("not-a-directory");
+    fs::write(&blocker, "file").unwrap();
+    let requested = blocker.join("nested").join("result");
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "hello", "--output"])
+        .arg(&requested)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start CFM");
+    child.stdin.take().unwrap().write_all(b"B\n").unwrap();
+    let output = child.wait_with_output().expect("wait for CFM");
+
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Unable to create output directory"));
+    assert!(!stdout.contains('%'));
     fs::remove_dir_all(directory).unwrap();
 }
