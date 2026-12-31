@@ -124,7 +124,9 @@ The following are deferred until V2 is explicitly resumed: elevation preflight, 
 - Success exits 0.
 - Progress appears even for fast operations.
 - Progress is one 20-character line, two decimal places, Unicode/ASCII fallback, instant updates, and no step label.
-- Progress includes input preparation/read, transformation, and output write. The precise weighting of I/O versus the six algorithm stages remains an open V1 specification detail and must be closed before V1 release.
+- Progress starts after input/output preflight and before full V1 input materialization.
+- Input materialization occurs at 0%; six algorithm stages advance equally to 99.99%; output write/permission application completes the bar at 100%.
+- Empty text and zero-byte files are rejected before progress begins.
 - V2 global progress is frozen and not part of current work.
 - Success retains 100%; failure ends/hides the active bar; retry starts at 0%; skip has no bar.
 
