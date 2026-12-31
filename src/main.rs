@@ -179,6 +179,20 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
             let bytes = input::file::read_file(path)?;
             Ok((bytes, output.clone()))
         }
+        cli::Command::Folder { input: path, output } => {
+            let default_output = if let Some(output) = output {
+                output.clone()
+            } else {
+                let name = path.file_name().ok_or_else(|| {
+                    "Could not determine input directory name for default output.".to_owned()
+                })?;
+                std::env::current_dir()
+                    .map_err(|error| format!("Could not determine current directory: {error}"))?
+                    .join(name)
+            };
+            let bytes = input::directory::read_directory(path, &default_output)?;
+            Ok((bytes, default_output))
+        }
     }
 }
 
