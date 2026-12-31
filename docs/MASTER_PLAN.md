@@ -25,11 +25,13 @@ The user's decisions for V1 and V2-specific behavior are captured in the decisio
 Completed:
 - Created the Cargo package, committed Cargo.lock, and established the Rust module layout.
 - Added cross-platform GitHub Actions validation for Ubuntu and Windows.
-- Implemented the V1 text/file CLI parser and the initial V2 folder command parser.
+- Implemented the V1 text/file CLI parser, V1 help/version flags, and the experimental V2 folder parser retained but frozen.
+- Implemented V1 output-directory detection: existing directories and trailing-separator destinations use the mode-specific default filename.
 - Implemented UTF-8 text preparation, raw-byte file reading, and empty-input rejection.
 - Implemented production rand 0.9 inclusive uniform sampling and deterministic scripted RNG support for tests.
 - Implemented all six transformation stages and BLAKE3-256 digest generation.
-- Added cancellation checks inside long-running stages and between stages.
+- Added cancellation checks inside long-running stages and between stages, including cancellable chunked file reads, bit conversion, run reduction, Steps Two/Three, digit operations, and BLAKE3 hashing.
+- Added an exact two-state cycle fast-forward for alternating Step One streams, verified against naive repeated passes for all short bit streams.
 - Implemented output extension normalization, nested parent-directory creation, create-new collision-safe writes, and partial-output cleanup.
 - Implemented Unix 0644 output permissions and Windows read/write/delete owner plus read-only Everyone ACL handling.
 - Implemented the collision menu, Custom Name/Fast Rename behavior, and post-preflight collision-race re-entry without rerunning the transformation.
@@ -37,7 +39,7 @@ Completed:
 - Implemented the maximum-two-attempt full-operation retry policy with input revalidation, output revalidation, fresh random values, and progress restart.
 - Made Ctrl+C cancellation responsive while waiting for interactive terminal input on Windows and Unix; cancellation exits without retry.
 - Added capability-aware semantic terminal colors with plain-text fallback.
-- Added deterministic unit tests, BLAKE3 known-vector verification, directory traversal unit tests, and V1 CLI integration tests.
+- Added deterministic unit tests, BLAKE3 known-vector verification, directory traversal unit tests, V1 CLI integration tests, output permission checks, retry/cancellation tests, and large-input coverage.
 - Verified formatting, compilation, all tests, and Clippy on both Ubuntu and Windows through GitHub Actions.
 
 Phase 3 has no remaining acceptance items. The initial V2 directory collector exists, but the full V2 contract remains a separate later phase.
