@@ -176,6 +176,42 @@ mod tests {
         assert!(matches!(result, Err(OutputError::Io(_))));
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn windows_acl_grants_creator_read_write_delete_and_everyone_read() {
+        use std::process::Command;
+
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("system clock")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("cfm-windows-acl-{unique}"));
+        fs::create_dir_all(&directory).expect("create fixture directory");
+        let path = write_digest(&directory.join("acl-check"), &"a".repeat(64))
+            .expect("write output with Windows ACL");
+
+        let identity = Command::new("whoami")
+            .output()
+            .expect("run whoami");
+        assert!(identity.status.success());
+        let account = String::from_utf8_lossy(&identity.stdout).trim().to_owned();
+
+        let acl = Command::new("icacls")
+            .arg(&path)
+            .output()
+            .expect("inspect output ACL");
+        assert!(acl.status.success());
+        let acl_text = String::from_utf8_lossy(&acl.stdout);
+        assert!(acl_text.contains(&account), "{acl_text}");
+        assert!(acl_text.contains("(GR,GW,DE)"), "{acl_text}");
+        assert!(
+            acl_text.contains("Everyone:(R)") || acl_text.contains("*S-1-1-0:(R)"),
+            "{acl_text}"
+        );
+
+        fs::remove_dir_all(directory).expect("remove fixture directory");
+    }
+
     #[test]
     fn writes_exact_digest_and_never_overwrites() {
         let unique = std::time::SystemTime::now()
