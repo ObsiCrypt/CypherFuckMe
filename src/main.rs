@@ -26,46 +26,58 @@ fn main() -> ExitCode {
     };
 
     let (bytes, requested_output) = match command {
-        cli::Command::Text { value, output } => {
-            match input::text::prepare_text(&value) {
-                Ok(bytes) => (bytes, output),
-                Err(error) => {
-                    eprintln!("{error}");
-                    return ExitCode::from(1);
-                }
+        cli::Command::Text { value, output } => match input::text::prepare_text(&value) {
+            Ok(bytes) => (bytes, output),
+            Err(error) => {
+                eprintln!("{error}");
+                return ExitCode::from(1);
             }
-        }
-        cli::Command::File { input: path, output } => {
-            match input::file::read_file(&path) {
-                Ok(bytes) => (bytes, output),
-                Err(error) => {
-                    eprintln!("{error}");
-                    return ExitCode::from(1);
-                }
+        },
+        cli::Command::File { input: path, output } => match input::file::read_file(&path) {
+            Ok(bytes) => (bytes, output),
+            Err(error) => {
+                eprintln!("{error}");
+                return ExitCode::from(1);
             }
-        }
+        },
     };
 
     let mut random = random::ThreadRandom;
-    let digest = match engine::transform(&bytes, &mut random) {
+    let mut bar = progress::ProgressBar::new();
+    if let Err(error) = bar.set(0.0) {
+        eprintln!("Unable to render progress: {error}");
+        return ExitCode::from(1);
+    }
+
+    let digest = match engine::transform_with_progress(&bytes, &mut random, |stage| {
+        let percent = (stage as f64 / 6.0) * 99.99;
+        let _ = bar.set(percent);
+    }) {
         Ok(digest) => digest,
         Err(error) => {
-            eprintln!("{error}");
+            let _ = bar.clear();
+            eprintln!("Operation failed.\n\nError: {error}");
             return ExitCode::from(1);
         }
     };
 
     match write_with_collision_handling(&requested_output, &digest) {
         Ok(WriteDecision::Written(path)) => {
+            if let Err(error) = bar.finish() {
+                eprintln!("Unable to finish progress display: {error}");
+                return ExitCode::from(1);
+            }
             println!("Operation completed successfully.");
             println!("Output: {}", path.display());
             ExitCode::SUCCESS
         }
         Ok(WriteDecision::Skipped) => {
+            let _ = bar.clear();
             println!("Operation skipped.");
             ExitCode::SUCCESS
         }
         Err(error) => {
+            let _ = bar.clear();
             eprintln!("Operation failed.\n\nError: {error}");
             ExitCode::from(1)
         }
@@ -107,7 +119,10 @@ fn write_with_collision_handling(
                         let candidate = if rename_choice == '1' {
                             let name = prompt_line("Enter a filename: ")?;
                             let name = name.trim();
-                            if name.is_empty() || Path::new(name).file_name() != Some(std::ffi::OsStr::new(name)) {
+                            if name.is_empty()
+                                || Path::new(name).file_name()
+                                    != Some(std::ffi::OsStr::new(name))
+                            {
                                 println!("Invalid filename. Using Fast Rename.");
                                 fast_rename(&existing)
                             } else {
