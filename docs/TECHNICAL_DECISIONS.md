@@ -80,6 +80,8 @@ Accepted decisions form the current contract. V2 inherits V1 behavior for shared
 | CFM-070 | V2 command | folder subcommand |
 | CFM-071 | Post-write verification | No additional digest verification after successful output write |
 | CFM-072 | Folder success summary | Same V1 success message and full path; no separate file-count/byte-count summary |
+| CFM-073 | V1 output directory | An existing directory, or a path ending in a directory separator, receives the mode-specific default filename |
+| CFM-074 | V1 CLI metadata | --help/-h displays V1 usage; --version/-V displays the package version; both exit 0 |
 
 ## Supersession and interpretation
 
@@ -98,6 +100,10 @@ Resolved in the current implementation:
 - Windows output permissions: the Windows inbox whoami and icacls utilities identify the creating account and apply read/write/delete access for that account plus read-only access for Everyone.
 - Terminal colors: emitted only when the selected output stream is a terminal and ANSI support is available; NO_COLOR and TERM=dumb force plain text.
 - Dependency resolution: Cargo.lock is committed and CI uses --locked.
+- Step One alternating streams are fast-forwarded through their exact two-state complement cycle; exhaustive short-stream tests compare this optimization with naive repeated passes.
+- V1 file input is opened and its first byte checked before progress to reject empty/unreadable inputs. Remaining bytes are read in cancellable 64 KiB chunks after the bar starts.
+- V1 text materialization begins after the bar starts. Progress remains at 0% during input materialization, advances equally across six algorithm stages to 99.99%, and reaches 100% only after output writing and permissions succeed.
+- V1 help/version flags are handled without entering the processing pipeline.
 
 Remaining V2-specific work:
 - Privilege preflight and elevation behavior.
