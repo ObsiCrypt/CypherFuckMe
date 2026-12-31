@@ -46,34 +46,32 @@ Phase 3 has no remaining acceptance items. The initial V2 directory collector ex
 
 ## Phase 4 — V1 pipeline validation and hardening
 
-**Status: in progress. V1 only.**
+**Status: completed. V1 only.**
 
-- Expand deterministic test vectors for all six stages and edge cases.
-- Verify Step One fixed iteration semantics, including short streams and cycle optimization equivalence.
-- Verify every Step Five mapping and hexadecimal boundary.
-- Verify BLAKE3 known vectors and exact UTF-8 hash input.
-- Review complexity and cancellation responsiveness for large and adversarial inputs.
-- Correct all implementation/specification mismatches before V1 release.
+- Deterministic vectors cover all six stages, boundary values, and Step Five mappings.
+- Step One fixed iteration semantics are verified, including short streams, alternating cycles, and the pathological zero-pair suffix trajectory.
+- Exhaustive short-stream tests prove both Step One fast-forwards equivalent to naive repeated passes.
+- BLAKE3-256 is verified against a known vector and exact UTF-8 input bytes.
+- Large-input behavior and cooperative cancellation are tested across input reading and transformation stages.
+- No unresolved V1 algorithm/specification mismatch remains.
 
 ## Phase 5 — V1 validation
 
-**Status: in progress. V1 only.**
+**Status: completed. V1 only.**
 
-- Unit tests for every transformation stage and deterministic boundary vectors.
-- Integration tests for text and individual-file modes, including Unicode/space paths and output-directory defaults.
-- Boundary, invalid-input, cancellation, and large-input tests.
-- BLAKE3 known-vector verification.
-- Confirm source files are never modified.
-- Verify every collision branch, the preflight/write collision race, retry, progress, and permission behavior on Ubuntu and Windows.
-- Require formatting, compilation, all tests, and Clippy to pass on both platforms after the final V1 change.
+- Ubuntu: 53 unit tests and 23 integration tests passed.
+- Windows: 53 unit tests and 22 integration tests passed (the Unix-only SIGINT integration test is excluded on Windows).
+- Coverage includes text/file modes, binary source preservation, Unicode/space and relative paths, output-directory defaults, empty inputs, all collision branches, the preflight/write race, retry limits and progress restart, Ctrl+C, help/version, large input, output permissions, and BLAKE3.
+- Formatting, compilation, the full test suite, Clippy with warnings denied, and optimized release builds passed on both Ubuntu and Windows.
+- Linux and Windows release archive packaging and SHA-256 checksum smoke tests passed.
 
 ## Phase 6 — V1 release
 
-**Status: release automation prepared; publication is blocked on Phase 4/5 acceptance and the matching Cargo-version tag.**
+**Status: release automation prepared; the public GitHub Release has not been published.**
 
-- Finalize CLI help and user documentation.
-- Publish source and release artifacts.
-- Tag a release only after all V1 acceptance gates pass.
+- V1 help/version, README, contribution guide, and release documentation are finalized.
+- The tag-triggered workflow validates the tag against Cargo.toml, reruns all acceptance gates, builds Linux/Windows x86_64 archives, verifies SHA-256 checksums, and publishes the GitHub Release.
+- Current Cargo package version is 0.1.0; publication requires the matching tag v0.1.0.
 
 ## Phase 7 — V2 directory support
 
