@@ -20,24 +20,24 @@ The user's decisions for V1 and V2-specific behavior are captured in the decisio
 
 ## Phase 3 — Rust foundation
 
-**Status: started; initial Cargo and module scaffolding committed.**
+**Status: in progress.**
 
-Completed in the initial Phase 3 step:
-- Created the Cargo package manifest.
+Completed:
+- Created the Cargo package manifest and initial Rust module layout.
 - Declared `rand` and `blake3` dependencies.
-- Created the initial Rust source/module structure for CLI, input, engine, randomness, progress, and output.
-- Added build-artifact ignores.
+- Implemented parsing for the approved V1 `text` and `file` command forms.
+- Implemented UTF-8 text-to-byte preparation.
+- Implemented raw-byte reading for individual files.
+- Added initial unit tests for CLI parsing, UTF-8 conversion, raw-byte preservation, and empty-input rejection.
 
-Remaining Phase 3 work:
-- Implement CLI argument parsing and input validation.
-- Implement UTF-8 text preparation and raw-byte file acquisition.
+Remaining:
 - Integrate bounded random sampling and deterministic test injection.
-- Integrate BLAKE3 hashing.
+- Implement the six-stage transformation engine and BLAKE3 hashing.
 - Implement safe output creation, extension normalization, collision handling, and permissions.
-- Implement terminal progress reporting.
-- Build and run checks once a suitable Rust toolchain/runtime is available and execution is authorized.
+- Implement terminal progress reporting and retry/cancellation behavior.
+- Build and run formatting, compilation, and tests in a suitable Rust environment.
 
-The current source scaffold is not a functioning CFM application. Do not describe Phase 3 as complete.
+The CLI currently validates and acquires V1 input, but it does not transform or write output yet. It is not a complete operational application. No Cargo build or test execution has been performed in this environment.
 
 ## Phase 4 — Pipeline implementation
 
