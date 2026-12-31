@@ -503,6 +503,57 @@ mod tests {
     }
 
     #[test]
+    fn cancellation_is_checked_inside_large_stage_loops() {
+        let input = vec![0u8; 8192];
+        let mut checks = 0;
+        let mut cancel_after_first_check = || {
+            checks += 1;
+            checks > 1
+        };
+        assert_eq!(
+            bytes_to_bits_with_cancel(&input, &mut cancel_after_first_check)
+                .expect_err("large bit conversion should cancel"),
+            "Operation cancelled by user."
+        );
+
+        let bits = vec![0u8; 8 * 8192];
+        let mut checks = 0;
+        let mut cancel_after_first_check = || {
+            checks += 1;
+            checks > 1
+        };
+        assert_eq!(
+            step_two_with_cancel(&bits, &mut cancel_after_first_check)
+                .expect_err("large Step Two should cancel"),
+            "Operation cancelled by user."
+        );
+
+        let decimal = "1".repeat(3 * 8192);
+        let mut checks = 0;
+        let mut cancel_after_first_check = || {
+            checks += 1;
+            checks > 1
+        };
+        assert_eq!(
+            step_three_with_cancel(&decimal, &mut cancel_after_first_check)
+                .expect_err("large Step Three should cancel"),
+            "Operation cancelled by user."
+        );
+
+        let hash_input = "a".repeat(128 * 1024);
+        let mut checks = 0;
+        let mut cancel_after_first_check = || {
+            checks += 1;
+            checks > 1
+        };
+        assert_eq!(
+            step_six(&hash_input, &mut cancel_after_first_check)
+                .expect_err("large Step Six should cancel"),
+            "Operation cancelled by user."
+        );
+    }
+
+    #[test]
     fn cancellation_is_reported_without_running_the_pipeline() {
         let mut random = crate::random::test_support::ScriptedRandom::new([]);
         let result = transform_with_progress_and_cancel(&[0x41], &mut random, |_| {}, || true);
