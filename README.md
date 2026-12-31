@@ -6,7 +6,7 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 3 is in progress. V1 command parsing, input preparation, the six-stage transformation pipeline, BLAKE3 digest generation, output writing, progress reporting, two-attempt retry orchestration, and cooperative Ctrl+C cancellation are implemented in source. Platform/runtime verification and Windows ACL enforcement remain pending.
+> Status: Phase 3 is in progress. V1 core processing and the first V2 directory-collection path are implemented in source. Cross-platform CI has been added; the first CI run is pending. Runtime hardening and full V2 permission/elevation behavior remain in progress.
 
 CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
@@ -16,7 +16,7 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 
 - Cargo package and Rust module layout have been created.
 - `rand`, `blake3`, and `ctrlc` dependencies are declared and used by the source implementation.
-- V1 command parsing supports the approved `text` and `file` command forms.
+- V1 command parsing supports the approved `text` and `file` command forms. The V2 `folder` command accepts an optional output path.
 - Text input is prepared as UTF-8 bytes.
 - Individual files are read as raw bytes, with zero-byte files rejected.
 - Production random sampling uses the approved `rand` crate; tests can inject scripted random values.
@@ -36,7 +36,7 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 |---|---:|---:|
 | Direct text input | Yes | Yes |
 | One arbitrary file, raw bytes | Yes | Yes |
-| One directory input | No | Yes |
+| One directory input | No | In progress |
 | Recursive nested-directory traversal | No | Yes |
 | Directory contents aggregated into one byte stream | No | Yes |
 | One final output file per operation | Yes | Yes |
@@ -83,7 +83,7 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, and cancellation are implemented in source. The commands are not yet considered operationally verified: Windows ACL enforcement and Cargo build/test execution remain pending. V2 folder mode is specified but not implemented.
+V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, and cancellation are implemented in source. The commands are not yet considered operationally verified: Windows ACL enforcement and Cargo build/test execution remain pending. V2 folder mode has an initial directory-collection implementation, but it is not yet complete or operationally verified.
 
 ## Randomness
 
