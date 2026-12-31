@@ -125,7 +125,7 @@ The existing V2 rules are recorded in [V2 Directory Specification](docs/V2_DIREC
 
 ## V1 release packages
 
-The V1 release workflow is prepared for version-matched tags (the `v` prefix plus the Cargo package version). It runs the full validation matrix and creates:
+The V1 release workflow is prepared for version-matched tags (the `v` prefix plus the Cargo package version). The current Cargo version is `0.1.0`, so the matching release tag is `v0.1.0`. It runs the full validation matrix and creates:
 
 - Linux x86_64: `cypherfuckme-linux-x86_64.tar.gz`
 - Windows x86_64: `cypherfuckme-windows-x86_64.zip`
