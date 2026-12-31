@@ -10,6 +10,30 @@ mod random;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    eprintln!("CFM Phase 3 foundation is present; command execution is not implemented yet.");
-    ExitCode::from(1)
+    let command = match cli::parse_args(std::env::args_os().skip(1)) {
+        Ok(command) => command,
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::from(1);
+        }
+    };
+
+    let prepared = match command {
+        cli::Command::Text { value, output: _ } => input::text::prepare_text(&value),
+        cli::Command::File { input: path, output: _ } => input::file::read_file(&path),
+    };
+
+    match prepared {
+        Ok(bytes) => {
+            eprintln!(
+                "Input accepted ({} bytes). Transformation and output stages are not implemented yet.",
+                bytes.len()
+            );
+            ExitCode::from(1)
+        }
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::from(1)
+        }
+    }
 }
