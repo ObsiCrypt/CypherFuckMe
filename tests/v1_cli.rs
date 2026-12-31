@@ -305,3 +305,116 @@ fn collision_choose_another_location_forces_extension_and_creates_parent() {
     ));
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn relative_output_path_resolves_from_process_working_directory() {
+    let directory = fixture_dir("relative-output");
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .current_dir(&directory)
+        .args(["text", "hello", "--output", "nested/result.data"])
+        .output()
+        .expect("run CFM");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(is_digest(
+        &fs::read_to_string(directory.join("nested").join("result.cypherfuckme"))
+            .expect("read relative output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn collision_custom_name_accepts_a_new_filename() {
+    let directory = fixture_dir("custom-name");
+    let existing = directory.join("result.cypherfuckme");
+    fs::write(&existing, "preserve-me").unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "hello", "--output"])
+        .arg(directory.join("result"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start CFM");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"C\n1\nrenamed.txt\n")
+        .unwrap();
+    let output = child.wait_with_output().expect("wait for CFM");
+
+    assert!(output.status.success());
+    assert_eq!(fs::read_to_string(&existing).unwrap(), "preserve-me");
+    assert!(is_digest(
+        &fs::read_to_string(directory.join("renamed.cypherfuckme"))
+            .expect("read custom output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn collision_fast_rename_uses_first_available_numeric_suffix() {
+    let directory = fixture_dir("fast-rename");
+    let requested = directory.join("result");
+    let existing = directory.join("result.cypherfuckme");
+    let first = directory.join("result (1).cypherfuckme");
+    fs::write(&existing, "preserve-base").unwrap();
+    fs::write(&first, "preserve-first").unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "hello", "--output"])
+        .arg(&requested)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start CFM");
+    child.stdin.take().unwrap().write_all(b"C\n2\n").unwrap();
+    let output = child.wait_with_output().expect("wait for CFM");
+
+    assert!(output.status.success());
+    assert_eq!(fs::read_to_string(&existing).unwrap(), "preserve-base");
+    assert_eq!(fs::read_to_string(&first).unwrap(), "preserve-first");
+    assert!(is_digest(
+        &fs::read_to_string(directory.join("result (2).cypherfuckme"))
+            .expect("read fast-renamed output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn missing_input_can_be_retried_after_the_source_becomes_available() {
+    let directory = fixture_dir("retry-input");
+    let source = directory.join("appears-after-failure.bin");
+    let output_path = directory.join("result.cypherfuckme");
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("file")
+        .arg(&source)
+        .arg("--output")
+        .arg(directory.join("result"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start CFM");
+
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    fs::write(&source, [0x41, 0x42, 0x43]).unwrap();
+    child.stdin.take().unwrap().write_all(b"A\n").unwrap();
+    let output = child.wait_with_output().expect("wait for CFM");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    assert!(is_digest(&fs::read_to_string(output_path).unwrap()));
+    fs::remove_dir_all(directory).unwrap();
+}
