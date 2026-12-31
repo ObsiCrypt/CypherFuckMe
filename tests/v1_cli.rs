@@ -542,3 +542,65 @@ fn second_failed_attempt_stops_without_a_third_retry_prompt() {
     assert!(!directory.join("result.cypherfuckme").exists());
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn ctrl_c_cancels_while_waiting_at_retry_prompt_without_retry() {
+    use std::io::Read;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let directory = fixture_dir("ctrl-c-prompt");
+    let source = directory.join("missing.bin");
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("file")
+        .arg(&source)
+        .arg("--output")
+        .arg(directory.join("result"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start CFM");
+
+    let mut stdout = child.stdout.take().expect("capture stdout");
+    let (sender, receiver) = mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        let mut byte = [0u8; 1];
+        while stdout.read(&mut byte).unwrap_or(0) == 1 {
+            if sender.send(byte[0]).is_err() {
+                break;
+            }
+        }
+    });
+
+    let mut captured = String::new();
+    loop {
+        let byte = receiver
+            .recv_timeout(Duration::from_secs(5))
+            .expect("CFM should reach the retry prompt");
+        captured.push(char::from(byte));
+        if captured.ends_with("Choose an option: ") {
+            break;
+        }
+    }
+
+    let signal = Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .expect("send Ctrl+C signal");
+    assert!(signal.success());
+
+    let status = child.wait().expect("wait for cancelled CFM");
+    reader.join().expect("stdout reader should finish");
+    while let Ok(byte) = receiver.try_recv() {
+        captured.push(char::from(byte));
+    }
+
+    assert_eq!(status.code(), Some(1));
+    assert!(captured.contains("Operation cancelled by user."));
+    assert_eq!(captured.matches("Choose an option: ").count(), 1);
+    assert!(!directory.join("result.cypherfuckme").exists());
+    fs::remove_dir_all(directory).unwrap();
+}
