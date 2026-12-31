@@ -313,6 +313,32 @@ mod tests {
     }
 
     #[test]
+    fn optimized_step_one_matches_naive_passes_for_all_short_bit_streams() {
+        for length in 1usize..=12 {
+            for pattern in 0usize..(1usize << length) {
+                let original: Vec<u8> = (0..length)
+                    .map(|position| ((pattern >> position) & 1) as u8)
+                    .collect();
+                for iterations in (length / 2)..=length {
+                    let mut expected = original.clone();
+                    for _ in 0..iterations {
+                        expected = reduce_runs_once(&expected);
+                    }
+
+                    let mut random =
+                        crate::random::test_support::ScriptedRandom::new([iterations]);
+                    let actual = step_one(original.clone(), &mut random, &mut || false)
+                        .expect("optimized Step One should complete");
+                    assert_eq!(
+                        actual, expected,
+                        "length={length}, pattern={pattern}, iterations={iterations}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn step_one_does_not_stop_early_when_only_one_bit_remains() {
         let mut random = crate::random::test_support::ScriptedRandom::new([1]);
         assert_eq!(
