@@ -286,6 +286,16 @@ mod tests {
     }
 
     #[test]
+    fn cancellation_is_reported_without_running_the_pipeline() {
+        let mut random = crate::random::test_support::ScriptedRandom::new([]);
+        let result = transform_with_progress_and_cancel(&[0x41], &mut random, |_| {}, || true);
+        assert_eq!(
+            result.expect_err("cancellation should stop the operation"),
+            "Operation cancelled by user."
+        );
+    }
+
+    #[test]
     fn reports_six_completed_stages_in_order() {
         let mut random = crate::random::test_support::ScriptedRandom::new([4, 1, 2, 3, 4, 15, 5, 6]);
         let mut stages = Vec::new();
