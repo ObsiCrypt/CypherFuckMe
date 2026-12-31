@@ -30,10 +30,7 @@ enum PreparedInput {
 }
 
 impl PreparedInput {
-    fn read_all<C: FnMut() -> bool>(
-        self,
-        mut is_cancelled: C,
-    ) -> Result<Vec<u8>, String> {
+    fn read_all<C: FnMut() -> bool>(self, mut is_cancelled: C) -> Result<Vec<u8>, String> {
         if is_cancelled() {
             return Err("Operation cancelled by user.".to_owned());
         }
