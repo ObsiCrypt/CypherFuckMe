@@ -19,6 +19,8 @@ pub enum Command {
         input: PathBuf,
         output: Option<PathBuf>,
     },
+    Help,
+    Version,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +43,20 @@ where
         .ok_or_else(|| CliError(usage().to_owned()))?
         .into_string()
         .map_err(|_| CliError("The command name must be valid UTF-8.".to_owned()))?;
+
+    if mode == "--help" || mode == "-h" {
+        if args.next().is_some() {
+            return Err(CliError("Unexpected extra command-line arguments.".to_owned()));
+        }
+        return Ok(Command::Help);
+    }
+    if mode == "--version" || mode == "-V" {
+        if args.next().is_some() {
+            return Err(CliError("Unexpected extra command-line arguments.".to_owned()));
+        }
+        return Ok(Command::Version);
+    }
+
     let value = args.next().ok_or_else(|| CliError(usage().to_owned()))?;
 
     match mode.as_str() {
@@ -119,8 +135,12 @@ where
     }
 }
 
+pub fn help_text() -> &'static str {
+    "Cypher Fuck Me (CFM) — deliberately lossy data transformation\n\nUsage:\n  cypherfuckme text <text> --output <path>\n  cypherfuckme file <input-file> --output <path>\n\nOptions:\n  -h, --help       Show this help text\n  -V, --version    Show the application version\n\nThe --output argument is required. It may be a file path or an existing\ndirectory. A trailing path separator marks a directory that does not yet exist.\nText directory output defaults to output.cypherfuckme; file directory output\nuses the source filename with its extension replaced. Existing files are never\noverwritten.\n\nExit codes: 0 success, 1 failure or cancellation."
+}
+
 fn usage() -> &'static str {
-    "Usage:\n  cypherfuckme text <text> --output <path>\n  cypherfuckme file <input-file> --output <path>\n  cypherfuckme folder <input-directory> [--output <path>]"
+    "Usage:\n  cypherfuckme text <text> --output <path>\n  cypherfuckme file <input-file> --output <path>\nUse --help for details."
 }
 
 #[cfg(test)]
@@ -128,6 +148,14 @@ mod tests {
     use super::*;
     fn os(value: &str) -> OsString {
         OsString::from(value)
+    }
+
+    #[test]
+    fn parses_help_and_version_flags() {
+        assert_eq!(parse_args([os("--help")]).unwrap(), Command::Help);
+        assert_eq!(parse_args([os("-h")]).unwrap(), Command::Help);
+        assert_eq!(parse_args([os("--version")]).unwrap(), Command::Version);
+        assert_eq!(parse_args([os("-V")]).unwrap(), Command::Version);
     }
 
     #[test]
