@@ -438,22 +438,14 @@ fn missing_input_can_be_retried_after_the_source_becomes_available() {
     }
 
     fs::write(&source, [0x41, 0x42, 0x43]).unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(b"A\\n")
-        .unwrap();
+    child.stdin.take().unwrap().write_all(b"A\\n").unwrap();
     let status = child.wait().expect("wait for CFM");
     reader.join().expect("stdout reader should finish");
     while let Ok(byte) = receiver.try_recv() {
         captured.push(char::from(byte));
     }
 
-    assert!(
-        status.success(),
-        "CFM output: {captured}"
-    );
+    assert!(status.success(), "CFM output: {captured}");
     assert!(captured.contains("Operation failed."));
     assert!(captured.contains("Operation completed successfully."));
     assert!(is_digest(&fs::read_to_string(output_path).unwrap()));
