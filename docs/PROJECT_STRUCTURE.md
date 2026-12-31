@@ -57,13 +57,13 @@ CypherFuckMe/
 - cli.rs: standard-library parser for the approved V1 text/file forms and the initial V2 folder form.
 - terminal.rs: semantic terminal colors with terminal-capability, NO_COLOR, and plain-text fallback handling.
 - input/text.rs: UTF-8 text preparation and empty-input rejection.
-- input/file.rs: raw-byte file reading and zero-byte rejection.
+- input/file.rs: readable/non-empty file preflight, first-byte retention, cancellable chunked raw-byte reading, and zero-byte rejection before progress.
 - input/directory.rs: initial V2 recursive raw-byte collection, hidden-file inclusion, canonical symbolic-link boundary checks, loop avoidance, and output exclusion.
 - engine/: six transformation stages, cancellation checks, and BLAKE3-256 digest generation.
 - random/: production rand-backed inclusive uniform sampling and a scripted deterministic test source.
 - progress/: fixed-width progress rendering and stage-completion updates.
 - output/: extension normalization, path resolution, parent creation, create-new digest writing, collision safety, and Unix/Windows output permissions.
-- tests/v1_cli.rs: end-to-end tests for text mode, raw-file mode, empty text rejection, and collision Skip behavior.
+- tests/v1_cli.rs: V1 end-to-end coverage for text/file modes, default output naming, paths, collisions, retry, cancellation, help/version, and large inputs.
 
 ## Deferred implementation
 
