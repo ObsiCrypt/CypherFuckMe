@@ -85,8 +85,7 @@ fn step_one<R: RandomSource, C: FnMut() -> bool>(
         // An alternating stream consists entirely of one-bit runs. Step One
         // complements it, so the state has an exact two-pass cycle. Fast-forward
         // the remaining passes without changing the specified result.
-        let alternating = bits.len() <= 1
-            || bits.windows(2).all(|pair| pair[0] != pair[1]);
+        let alternating = bits.len() <= 1 || bits.windows(2).all(|pair| pair[0] != pair[1]);
         if alternating {
             if remaining % 2 == 1 {
                 for bit in &mut bits {
@@ -336,8 +335,9 @@ mod tests {
 
     #[test]
     fn step_four_replaces_all_digit_values_and_redraws_matches() {
-        let mut random =
-            crate::random::test_support::ScriptedRandom::new([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 1]);
+        let mut random = crate::random::test_support::ScriptedRandom::new([
+            1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 1,
+        ]);
         assert_eq!(
             step_four("0123456789", &mut random, &mut || false).expect("not cancelled"),
             "1234567891"
