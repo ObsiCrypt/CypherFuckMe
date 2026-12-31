@@ -452,6 +452,8 @@ fn missing_input_can_be_retried_after_the_source_becomes_available() {
     assert!(status.success(), "CFM output: {captured}");
     assert!(captured.contains("Operation failed."));
     assert!(captured.contains("Operation completed successfully."));
+    assert!(captured.contains("0.00%"));
+    assert!(captured.contains("100.00%"));
     assert!(is_digest(&fs::read_to_string(output_path).unwrap()));
     fs::remove_dir_all(directory).unwrap();
 }
