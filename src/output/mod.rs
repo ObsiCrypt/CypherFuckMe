@@ -141,7 +141,6 @@ fn apply_output_permissions(path: &Path) -> io::Result<()> {
 
     Ok(())
 }
-}
 
 #[cfg(test)]
 mod tests {
