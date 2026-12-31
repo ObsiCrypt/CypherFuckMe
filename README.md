@@ -6,9 +6,9 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 3 completed. The V1 implementation baseline passes cross-platform CI on Ubuntu and Windows. The V2 folder collector is an initial implementation only; V2 elevation, full progress accounting, and complete acceptance coverage remain pending.
+> Status: V1-only completion is the active objective. Phase 3's Rust foundation is implemented; V1 deterministic hardening and acceptance coverage are continuing through Phases 4 and 5. V2 is frozen and will not be extended until V1 is validated and released.
 
-CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
+CFM V1 accepts direct text or one arbitrary file. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
 CFM is deliberately **non-reversible**. It is not encryption, compression, or a secure data-protection mechanism.
 
@@ -16,19 +16,19 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 
 - Cargo package and Rust module layout have been created.
 - `rand`, `blake3`, and `ctrlc` dependencies are declared and used by the source implementation.
-- V1 command parsing supports the approved `text` and `file` command forms. The V2 `folder` command accepts an optional output path.
+- V1 command parsing supports the approved `text` and `file` command forms. `--output` is required and accepts either a file path or a directory destination.
 - Text input is prepared as UTF-8 bytes.
 - Individual files are read as raw bytes, with zero-byte files rejected.
 - Production random sampling uses the approved `rand` crate; tests can inject scripted random values.
 - All six transformation stages and BLAKE3-256 digest generation are implemented.
-- Deterministic unit tests cover CLI parsing, input handling, core transformation stages, cancellation, directory collection, output behavior, and a BLAKE3 known vector. V1 CLI integration tests cover text, raw-file, empty-text, and collision Skip flows.
+- Deterministic unit tests cover CLI parsing, input handling, transformation-stage boundary vectors, cancellation, output behavior, and BLAKE3 known vectors. V1 CLI integration tests cover text, raw-file, empty input, directory-based default filenames, Unicode/space paths, and collision handling.
 - Output path normalization, parent-directory creation, collision-safe writing, digest serialization, and interactive collision prompts are implemented.
 - A fixed-width 20-character progress renderer reports two-decimal percentages and supports Unicode/ASCII display.
 - The engine exposes completion callbacks for its six algorithm stages, connected to the V1 progress renderer.
 - A maximum of two complete attempts is enforced. A retry re-prepares the input, rechecks the output path/collision, restarts progress at zero, and runs the complete transformation with a fresh random source.
 - Ctrl+C is registered through a signal handler. The engine checks the cancellation flag between stages and inside the iterative/digit-processing stages; interactive input is polled through a worker channel so cancellation remains responsive while waiting for a line. Cancellation exits with code 1 and does not offer retry.
-- Windows ACL enforcement and cross-platform runtime verification remain pending.
-- No Cargo build, formatting check, or test execution has been performed yet.
+- Unix output permissions are set to 0644. Windows output ACLs grant the creating account read/write/delete and Everyone read-only access.
+- GitHub Actions checks formatting, compilation, tests, and Clippy on Ubuntu and Windows. Every new V1 change must pass both platforms before acceptance.
 
 ## Version scope
 
@@ -36,9 +36,9 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 |---|---:|---:|
 | Direct text input | Yes | Yes |
 | One arbitrary file, raw bytes | Yes | Yes |
-| One directory input | No | In progress |
-| Recursive nested-directory traversal | No | Yes |
-| Directory contents aggregated into one byte stream | No | Yes |
+| One directory input | No | Frozen |
+| Recursive nested-directory traversal | No | Frozen |
+| Directory contents aggregated into one byte stream | No | Frozen |
 | One final output file per operation | Yes | Yes |
 | Output extension | .cypherfuckme | .cypherfuckme |
 
@@ -83,7 +83,7 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, cancellation, output collision handling, and output permissions are implemented. The V1 baseline has passed formatting, compilation, tests, and Clippy on Ubuntu and Windows. Broader V1 acceptance work remains in Phases 4 and 5. V2 folder mode has an initial directory-collection implementation, but it is not yet complete or release-verified.
+V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, cancellation, output collision handling, output-directory defaults, and output permissions are implemented. V1 acceptance work is continuing: deterministic edge-case coverage, full CLI collision/retry/cancellation coverage, and platform verification are being expanded. V2 is frozen; its existing experimental folder code is not part of the current acceptance target.
 
 ## Randomness
 
@@ -103,7 +103,7 @@ CFM uses the Rust rand crate. It does not use a crate named random and does not 
 - Ctrl+C cancels without retry and returns exit code 1.
 - Terminal interaction is English-only. Success, error, warning, and information messages use semantic colors only when supported, with plain-text fallback.
 
-## V2 directory contract
+## V2 directory contract (frozen; no active implementation work)
 
 - Traverse recursively in filesystem enumeration order.
 - Process hidden files.
@@ -117,7 +117,7 @@ CFM uses the Rust rand crate. It does not use a crate named random and does not 
 - If a file-processing operation fails, stop the whole directory operation and apply the V1 retry policy.
 - Output is one file named after the input directory by default, placed in the Current Working Directory unless --output supplies another destination.
 
-The complete rules are in [V2 Directory Specification](docs/V2_DIRECTORY_SPECIFICATION.md).
+The existing V2 rules are recorded in [V2 Directory Specification](docs/V2_DIRECTORY_SPECIFICATION.md). They are intentionally out of scope until V1 is complete.
 
 ## Documentation
 
