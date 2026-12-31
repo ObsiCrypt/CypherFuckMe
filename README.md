@@ -92,7 +92,7 @@ You can run the executable using its full path as shown above. To run `cypherfuc
 #### Windows installation
 
 1. In File Explorer, right-click `cypherfuckme-windows-x86_64.zip` and select **Extract All**.
-2. Move the extracted `cypherfuckme.exe` to a permanent folder, for example `%LOCALAPPDATA%\\Programs\\CypherFuckMe\\`.
+2. Move the extracted `cypherfuckme.exe` to a permanent folder, for example `%LOCALAPPDATA%\Programs\CypherFuckMe\`.
 3. Open PowerShell and run:
 
 ~~~powershell
@@ -122,7 +122,7 @@ cargo test --all-targets --locked
 The executable will be created at:
 
 - **Linux:** `target/release/cypherfuckme`
-- **Windows:** `target\\release\\cypherfuckme.exe`
+- **Windows:** `target\release\cypherfuckme.exe`
 
 You can run it directly from the repository:
 
