@@ -47,11 +47,13 @@ No output file is created and no progress bar starts for empty effective input.
 - If directory creation fails because of permission denial, disk error, or invalid path, show a clear error and stop the operation.
 - If the destination directory already exists, use it without asking.
 - Always force the .cypherfuckme extension: append it when no extension is supplied; replace any other extension.
+- V1 requires --output for both text and file commands.
+- If the supplied V1 --output path is an existing directory, the default filename is used inside it.
+- A trailing path separator explicitly marks a directory destination even when that directory does not yet exist; missing directories are created.
 - V1 text default filename: output.cypherfuckme.
 - V1 file default filename: source filename with its extension replaced by .cypherfuckme.
-- V2 folder default filename: input directory name with .cypherfuckme.
-- V2 default output directory: Current Working Directory.
-- A user-supplied --output destination overrides the applicable default.
+- If --output identifies a file path rather than a directory, that requested filename is used and its extension is forced to .cypherfuckme.
+- V2 folder default filename and directory behavior are frozen and outside the current V1 completion scope.
 
 ## Collision policy
 
