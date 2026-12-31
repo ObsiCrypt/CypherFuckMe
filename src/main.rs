@@ -135,7 +135,7 @@ fn main() -> ExitCode {
             Ok(bytes) => bytes,
             Err(error) => {
                 let _ = bar.clear();
-                if is_cancelled() {
+                if is_cancelled() || error == "Operation cancelled by user." {
                     return cancelled_exit();
                 }
                 if !retry_or_exit(&error, attempt) {
@@ -234,7 +234,7 @@ fn main() -> ExitCode {
             }
             Err(message) => {
                 let _ = bar.clear();
-                if is_cancelled() {
+                if is_cancelled() || message == "Operation cancelled by user." {
                     return cancelled_exit();
                 }
                 if !retry_or_exit(&message, attempt) {
