@@ -8,9 +8,9 @@ Project: Cypher Fuck Me (CFM)
 |---|---|---|
 | Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
 | Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Documentation baseline recorded |
-| Phase 3 | Rust project foundation and CLI/input/output infrastructure | In progress: V1 CLI parsing and input preparation implemented; build not yet verified |
-| Phase 4 | Implement the six transformation stages | Not started |
-| Phase 5 | Unit, integration, boundary, platform, and acceptance tests | Not started |
+| Phase 3 | Rust foundation, V1 CLI/input, randomness, and transformation pipeline | In progress: source implemented through digest generation; output/runtime verification pending |
+| Phase 4 | Deterministic pipeline validation and hardening | Not started |
+| Phase 5 | End-to-end V1 tests and platform acceptance | Not started |
 | Phase 6 | V1 release | Not started |
 | Phase 7 | V2 recursive directory support | Specification recorded; implementation not started |
 
@@ -18,15 +18,15 @@ Project: Cypher Fuck Me (CFM)
 
 - Cargo manifest and module scaffold.
 - Parsing of the approved V1 text and file command forms.
-- UTF-8 preparation for direct text input.
-- Raw-byte acquisition for individual files.
-- Initial unit tests for command parsing and input behavior.
+- UTF-8 preparation for direct text input and raw-byte acquisition for individual files.
+- Production random sampling through `rand` and injectable scripted random values for tests.
+- Six-stage transformation pipeline and BLAKE3-256 digest generation.
+- Initial unit tests for CLI parsing, input handling, and transformation-stage behavior.
 
 ## Phase 3 remaining acceptance criteria
 
-- Integrate approved random sampling and deterministic test injection.
-- Implement all six transformation stages and BLAKE3 output.
 - Implement output path normalization, collision handling, safe writing, and permissions.
+- Connect V1 commands to output writing.
 - Implement V1 progress reporting, retry, and cancellation behavior.
 - Cargo formatting, compilation, and relevant tests pass in a suitable Rust environment.
 
