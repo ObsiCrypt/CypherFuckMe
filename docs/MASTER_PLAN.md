@@ -33,12 +33,13 @@ Completed:
 - Added initial deterministic tests for bit conversion, run reduction, decimal conversion, division groups, digit replacement, Step Five operations, and primality.
 
 Remaining:
-- Implement safe output creation, extension normalization, collision handling, and permissions.
+- Implemented output extension normalization, parent-directory creation, create-new collision protection, digest serialization, and V1 collision prompts.
 - Implement terminal progress reporting and retry/cancellation behavior.
-- Connect the complete V1 CLI flow to output writing.
+- Complete platform-specific output permission enforcement, including Windows ACL behavior.
+- Validate and harden the connected V1 CLI flow.
 - Build and run formatting, compilation, and tests in a suitable Rust environment.
 
-The algorithm and input layers are implemented in source, but the CLI does not yet write the digest to the requested output file. The application is not yet end-to-end operational. No Cargo build or test execution has been performed in this environment.
+The algorithm, input, and initial output layers are implemented in source, and the V1 CLI is connected through digest writing. Progress reporting, full retry/cancellation behavior, and Windows ACL enforcement remain pending. No Cargo build or test execution has been performed in this environment.
 
 ## Phase 4 — Pipeline validation and hardening
 
