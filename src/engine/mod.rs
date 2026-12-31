@@ -42,10 +42,14 @@ where
     on_stage_complete(5);
 
     check_cancelled(&mut is_cancelled)?;
-    let digest = blake3::hash(randomized.as_bytes()).to_hex().to_string();
+    let digest = step_six(&randomized);
     on_stage_complete(6);
 
     Ok(digest)
+}
+
+fn step_six(value: &str) -> String {
+    blake3::hash(value.as_bytes()).to_hex().to_string()
 }
 
 fn check_cancelled<C: FnMut() -> bool>(is_cancelled: &mut C) -> Result<(), String> {
@@ -74,9 +78,26 @@ fn step_one<R: RandomSource, C: FnMut() -> bool>(
     let original_bit_count = bits.len();
     let iterations = random.range_usize(original_bit_count / 2, original_bit_count);
 
-    for _ in 0..iterations {
+    let mut remaining = iterations;
+    while remaining > 0 {
         check_cancelled(is_cancelled)?;
+
+        // An alternating stream consists entirely of one-bit runs. Step One
+        // complements it, so the state has an exact two-pass cycle. Fast-forward
+        // the remaining passes without changing the specified result.
+        let alternating = bits.len() <= 1
+            || bits.windows(2).all(|pair| pair[0] != pair[1]);
+        if alternating {
+            if remaining % 2 == 1 {
+                for bit in &mut bits {
+                    *bit ^= 1;
+                }
+            }
+            break;
+        }
+
         bits = reduce_runs_once(&bits);
+        remaining -= 1;
     }
 
     Ok(bits)
@@ -255,6 +276,41 @@ mod tests {
             step_five("123456", &mut random, &mut || false).expect("not cancelled"),
             "1bC1329"
         );
+    }
+
+    #[test]
+    fn step_one_maps_zero_and_one_run_lengths_by_the_specification() {
+        assert_eq!(reduce_runs_once(&[0, 0]), vec![0]);
+        assert_eq!(reduce_runs_once(&[0, 0, 0]), vec![1]);
+        assert_eq!(reduce_runs_once(&[1]), vec![0]);
+        assert_eq!(reduce_runs_once(&[1, 1]), vec![1]);
+        assert_eq!(reduce_runs_once(&[1, 1, 1]), vec![1]);
+        assert_eq!(reduce_runs_once(&[1, 1, 1, 1]), vec![0]);
+        assert_eq!(reduce_runs_once(&[1, 1, 1, 1, 1]), vec![1]);
+        assert_eq!(reduce_runs_once(&[1, 1, 1, 1, 1, 1]), vec![0]);
+    }
+
+    #[test]
+    fn step_one_fast_forwards_alternating_two_cycle_with_exact_parity() {
+        let alternating = vec![0, 1, 0, 1, 0, 1, 0, 1];
+        let mut odd_random = crate::random::test_support::ScriptedRandom::new([7]);
+        let odd = step_one(alternating.clone(), &mut odd_random, &mut || false)
+            .expect("odd iteration count");
+        assert_eq!(odd, vec![1, 0, 1, 0, 1, 0, 1, 0]);
+
+        let mut even_random = crate::random::test_support::ScriptedRandom::new([8]);
+        let even = step_one(alternating.clone(), &mut even_random, &mut || false)
+            .expect("even iteration count");
+        assert_eq!(even, alternating);
+    }
+
+    #[test]
+    fn step_six_hashes_exact_utf8_bytes_with_blake3_256() {
+        assert_eq!(
+            step_six("abc"),
+            "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+        );
+        assert_eq!(step_six("é").len(), 64);
     }
 
     #[test]
