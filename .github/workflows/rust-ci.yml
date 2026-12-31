@@ -54,5 +54,6 @@ jobs:
           Compress-Archive -Path dist/* -DestinationPath cypherfuckme-windows-x86_64.zip -Force
           $hash = (Get-FileHash cypherfuckme-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
           "$hash  cypherfuckme-windows-x86_64.zip" | Set-Content cypherfuckme-windows-x86_64.zip.sha256 -NoNewline
-          $verified = (Get-FileHash cypherfuckme-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
-          if ($hash -ne $verified) { throw "Windows release archive checksum verification failed." }
+          $expected = (Get-Content cypherfuckme-windows-x86_64.zip.sha256 -Raw).Split(' ')[0]
+          $actual = (Get-FileHash cypherfuckme-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw "Windows release archive checksum verification failed." }
