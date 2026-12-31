@@ -27,14 +27,24 @@ fn main() -> ExitCode {
     if let Err(error) = ctrlc::set_handler(|| {
         CANCELLED.store(true, Ordering::SeqCst);
     }) {
-        eprintln!("{}", terminal::colorize(&format!("Unable to initialize Ctrl+C handling: {error}"), terminal::Color::Error, true));
+        eprintln!(
+            "{}",
+            terminal::colorize(
+                &format!("Unable to initialize Ctrl+C handling: {error}"),
+                terminal::Color::Error,
+                true
+            )
+        );
         return ExitCode::from(1);
     }
 
     let command = match cli::parse_args(std::env::args_os().skip(1)) {
         Ok(command) => command,
         Err(error) => {
-            eprintln!("{}", terminal::colorize(&error.to_string(), terminal::Color::Error, true));
+            eprintln!(
+                "{}",
+                terminal::colorize(&error.to_string(), terminal::Color::Error, true)
+            );
             return ExitCode::from(1);
         }
     };
@@ -68,7 +78,10 @@ fn main() -> ExitCode {
         let destination = match resolve_destination(&requested_output) {
             Ok(DestinationDecision::Ready(path)) => path,
             Ok(DestinationDecision::Skipped) => {
-                println!("{}", terminal::colorize("Operation skipped.", terminal::Color::Information, false));
+                println!(
+                    "{}",
+                    terminal::colorize("Operation skipped.", terminal::Color::Information, false)
+                );
                 return ExitCode::SUCCESS;
             }
             Err(error) => {
@@ -140,19 +153,38 @@ fn main() -> ExitCode {
                     eprintln!(
                         "{}",
                         terminal::colorize(
-                            &format!("Operation failed.\n\nError: Unable to finish progress display: {error}"),
+                            &format!(
+                                "Operation failed.\n\nError: Unable to finish progress display: {error}"
+                            ),
                             terminal::Color::Error,
                             true
                         )
                     );
                     return ExitCode::from(1);
                 }
-                println!("{}", terminal::colorize("Operation completed successfully.", terminal::Color::Success, false));
-                println!("{}", terminal::colorize(&format!("Output: {}", path.display()), terminal::Color::Information, false));
+                println!(
+                    "{}",
+                    terminal::colorize(
+                        "Operation completed successfully.",
+                        terminal::Color::Success,
+                        false
+                    )
+                );
+                println!(
+                    "{}",
+                    terminal::colorize(
+                        &format!("Output: {}", path.display()),
+                        terminal::Color::Information,
+                        false
+                    )
+                );
                 return ExitCode::SUCCESS;
             }
             Ok(None) => {
-                println!("{}", terminal::colorize("Operation skipped.", terminal::Color::Information, false));
+                println!(
+                    "{}",
+                    terminal::colorize("Operation skipped.", terminal::Color::Information, false)
+                );
                 return ExitCode::SUCCESS;
             }
             Err(message) => {
@@ -248,17 +280,44 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
             return Ok(DestinationDecision::Ready(destination));
         }
 
-        println!("{}", terminal::colorize("Output file already exists.\n", terminal::Color::Warning, false));
-        println!("{}", terminal::colorize("[A] Choose another location", terminal::Color::Information, false));
-        println!("{}", terminal::colorize("[B] Skip", terminal::Color::Information, false));
-        println!("{}", terminal::colorize("[C] Rename", terminal::Color::Information, false));
+        println!(
+            "{}",
+            terminal::colorize(
+                "Output file already exists.\n",
+                terminal::Color::Warning,
+                false
+            )
+        );
+        println!(
+            "{}",
+            terminal::colorize(
+                "[A] Choose another location",
+                terminal::Color::Information,
+                false
+            )
+        );
+        println!(
+            "{}",
+            terminal::colorize("[B] Skip", terminal::Color::Information, false)
+        );
+        println!(
+            "{}",
+            terminal::colorize("[C] Rename", terminal::Color::Information, false)
+        );
         let choice = prompt_choice("Choose an option: ", &['A', 'B', 'C'])?;
 
         match choice {
             'A' => {
                 let entered = prompt_line("Enter another output path: ")?;
                 if entered.trim().is_empty() {
-                    println!("{}", terminal::colorize("Invalid choice. Please try again.", terminal::Color::Warning, false));
+                    println!(
+                        "{}",
+                        terminal::colorize(
+                            "Invalid choice. Please try again.",
+                            terminal::Color::Warning,
+                            false
+                        )
+                    );
                     continue;
                 }
                 destination = output::normalize_path(Path::new(entered.trim()))
@@ -270,8 +329,14 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
             }
             'B' => return Ok(DestinationDecision::Skipped),
             'C' => {
-                println!("{}", terminal::colorize("[1] Custom Name", terminal::Color::Information, false));
-                println!("{}", terminal::colorize("[2] Fast Rename", terminal::Color::Information, false));
+                println!(
+                    "{}",
+                    terminal::colorize("[1] Custom Name", terminal::Color::Information, false)
+                );
+                println!(
+                    "{}",
+                    terminal::colorize("[2] Fast Rename", terminal::Color::Information, false)
+                );
                 let rename_choice = prompt_choice("Choose an option: ", &['1', '2'])?;
                 destination = if rename_choice == '1' {
                     let name = prompt_line("Enter a filename: ")?;
@@ -279,7 +344,14 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
                     if name.is_empty()
                         || Path::new(name).file_name() != Some(std::ffi::OsStr::new(name))
                     {
-                        println!("{}", terminal::colorize("Invalid filename. Using Fast Rename.", terminal::Color::Warning, false));
+                        println!(
+                            "{}",
+                            terminal::colorize(
+                                "Invalid filename. Using Fast Rename.",
+                                terminal::Color::Warning,
+                                false
+                            )
+                        );
                         fast_rename(&destination)
                     } else {
                         let custom = destination.parent().unwrap_or(Path::new(".")).join(name);
@@ -319,12 +391,25 @@ fn fast_rename(existing: &Path) -> PathBuf {
 
 fn retry_or_exit(error: &str, attempt: usize) -> bool {
     if attempt >= MAX_ATTEMPTS {
-        println!("{}", terminal::colorize(&format!("Operation failed.\n\nError: {error}"), terminal::Color::Error, false));
+        println!(
+            "{}",
+            terminal::colorize(
+                &format!("Operation failed.\n\nError: {error}"),
+                terminal::Color::Error,
+                false
+            )
+        );
         return false;
     }
 
-    println!("{}", terminal::colorize("Operation failed.\n", terminal::Color::Error, false));
-    println!("{}", terminal::colorize(&format!("Error: {error}\n"), terminal::Color::Error, false));
+    println!(
+        "{}",
+        terminal::colorize("Operation failed.\n", terminal::Color::Error, false)
+    );
+    println!(
+        "{}",
+        terminal::colorize(&format!("Error: {error}\n"), terminal::Color::Error, false)
+    );
     println!("{}", terminal::colorize("[A] Retry", terminal::Color::Information, false));
     println!("{}", terminal::colorize("[B] Exit", terminal::Color::Information, false));
 
@@ -333,7 +418,14 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
         Ok('B') => false,
         Ok(_) => false,
         Err(_) if is_cancelled() => {
-            println!("{}", terminal::colorize("Operation cancelled by user.", terminal::Color::Warning, false));
+            println!(
+                "{}",
+                terminal::colorize(
+                    "Operation cancelled by user.",
+                    terminal::Color::Warning,
+                    false
+                )
+            );
             false
         }
         Err(_) => false,
@@ -345,7 +437,10 @@ fn prompt_line(prompt: &str) -> Result<String, String> {
         return Err("Operation cancelled by user.".to_owned());
     }
 
-    print!("{}", terminal::colorize(prompt, terminal::Color::Information, false));
+    print!(
+        "{}",
+        terminal::colorize(prompt, terminal::Color::Information, false)
+    );
     io::stdout().flush().map_err(|error| error.to_string())?;
 
     // Read on a worker so the main thread can observe Ctrl+C even when stdin
@@ -380,7 +475,14 @@ fn prompt_choice(prompt: &str, allowed: &[char]) -> Result<char, String> {
         let trimmed = input.trim();
         let mut chars = trimmed.chars();
         let Some(choice) = chars.next() else {
-            println!("{}", terminal::colorize("Invalid choice. Please try again.", terminal::Color::Warning, false));
+            println!(
+                "{}",
+                terminal::colorize(
+                    "Invalid choice. Please try again.",
+                    terminal::Color::Warning,
+                    false
+                )
+            );
             continue;
         };
         if chars.next().is_none() {
@@ -389,7 +491,14 @@ fn prompt_choice(prompt: &str, allowed: &[char]) -> Result<char, String> {
                 return Ok(normalized);
             }
         }
-        println!("{}", terminal::colorize("Invalid choice. Please try again.", terminal::Color::Warning, false));
+        println!(
+            "{}",
+            terminal::colorize(
+                "Invalid choice. Please try again.",
+                terminal::Color::Warning,
+                false
+            )
+        );
     }
 }
 
@@ -398,6 +507,13 @@ fn is_cancelled() -> bool {
 }
 
 fn cancelled_exit() -> ExitCode {
-    println!("{}", terminal::colorize("Operation cancelled by user.", terminal::Color::Warning, false));
+    println!(
+        "{}",
+        terminal::colorize(
+            "Operation cancelled by user.",
+            terminal::Color::Warning,
+            false
+        )
+    );
     ExitCode::from(1)
 }
