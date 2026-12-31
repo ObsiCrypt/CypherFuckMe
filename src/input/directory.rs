@@ -34,7 +34,10 @@ fn canonical_output_path(output: &Path) -> Option<PathBuf> {
     if output.exists() {
         return fs::canonicalize(output).ok();
     }
-    let parent = output.parent()?;
+    let parent = output
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
     let name = output.file_name()?;
     Some(fs::canonicalize(parent).ok()?.join(name))
 }
@@ -78,9 +81,8 @@ fn collect(
         let path = entry.path();
         let metadata = match fs::metadata(&path) {
             Ok(metadata) => metadata,
-            Err(error) if fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) => {
+            Err(_) if fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) => {
                 // Broken or inaccessible links are not eligible input.
-                let _ = error;
                 continue;
             }
             Err(error) => return Err(format!("Could not inspect input '{}': {error}", path.display())),
