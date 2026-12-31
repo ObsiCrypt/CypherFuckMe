@@ -201,3 +201,94 @@ fn zero_byte_file_is_rejected_without_creating_output() {
     assert!(!output_path.exists());
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn unicode_and_space_paths_work_for_v1_file_mode() {
+    let directory = fixture_dir("unicode-path");
+    let source_directory = directory.join("répertoire source");
+    let output_directory = directory.join("résultats finaux");
+    fs::create_dir_all(&source_directory).unwrap();
+    fs::create_dir_all(&output_directory).unwrap();
+    let source = source_directory.join("image source.bin");
+    fs::write(&source, [0x00, 0xFF, 0x41, 0x80]).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("file")
+        .arg(&source)
+        .arg("--output")
+        .arg(&output_directory)
+        .output()
+        .expect("run CFM");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(is_digest(
+        &fs::read_to_string(output_directory.join("image source.cypherfuckme"))
+            .expect("read output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn collision_custom_name_falls_back_to_fast_rename() {
+    let directory = fixture_dir("custom-collision");
+    let requested = directory.join("result");
+    let existing = directory.join("result.cypherfuckme");
+    fs::write(&existing, "preserve-me").unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "hello", "--output"])
+        .arg(&requested)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start CFM");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"C\n1\nresult\n")
+        .unwrap();
+    let output = child.wait_with_output().expect("wait for CFM");
+
+    assert!(output.status.success());
+    assert_eq!(fs::read_to_string(&existing).unwrap(), "preserve-me");
+    assert!(is_digest(
+        &fs::read_to_string(directory.join("result (1).cypherfuckme"))
+            .expect("read fast-renamed output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn collision_choose_another_location_forces_extension_and_creates_parent() {
+    let directory = fixture_dir("alternate-location");
+    let requested = directory.join("result");
+    let existing = directory.join("result.cypherfuckme");
+    let alternate = directory.join("new").join("nested").join("chosen.txt");
+    fs::write(&existing, "preserve-me").unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "hello", "--output"])
+        .arg(&requested)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start CFM");
+    let input = format!("A\n{}\n", alternate.display());
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    let output = child.wait_with_output().expect("wait for CFM");
+
+    assert!(output.status.success());
+    assert_eq!(fs::read_to_string(&existing).unwrap(), "preserve-me");
+    assert!(is_digest(
+        &fs::read_to_string(directory.join("new").join("nested").join("chosen.cypherfuckme"))
+            .expect("read alternate output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
