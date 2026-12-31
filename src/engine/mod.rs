@@ -269,6 +269,31 @@ mod tests {
     }
 
     #[test]
+    fn step_one_selects_iteration_count_once_and_reuses_it() {
+        let mut random = crate::random::test_support::ScriptedRandom::new([4]);
+        let result = step_one(
+            vec![0, 1, 0, 0, 0, 0, 0, 1],
+            &mut random,
+            &mut || false,
+        ).expect("step one should complete");
+        assert_eq!(result, vec![0, 1, 0, 1]);
+    }
+
+    #[test]
+    fn step_four_redraws_when_the_candidate_matches_the_original() {
+        let mut random = crate::random::test_support::ScriptedRandom::new([1, 9]);
+        assert_eq!(step_four("1", &mut random, &mut || false).unwrap(), "9");
+    }
+
+    #[test]
+    fn blake3_uses_the_standard_256_bit_empty_input_vector() {
+        assert_eq!(
+            blake3::hash(b"").to_hex().as_str(),
+            "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+        );
+    }
+
+    #[test]
     fn prime_definition_excludes_one() {
         assert!(!is_prime(1));
         assert!(is_prime(2));
