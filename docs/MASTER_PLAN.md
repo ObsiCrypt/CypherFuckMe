@@ -31,15 +31,19 @@ Completed:
 - Added a production random source using the approved `rand` crate and an injectable scripted source for tests.
 - Implemented the six-stage transformation pipeline, including BLAKE3-256 digest generation.
 - Added initial deterministic tests for bit conversion, run reduction, decimal conversion, division groups, digit replacement, Step Five operations, and primality.
+- Implemented a 20-character terminal progress renderer with two-decimal percentages, Unicode/ASCII rendering, and immediate in-place updates.
+- Added stage-completion callbacks to the six-stage engine and connected progress updates to the V1 command flow.
+- Corrected the Step Five hexadecimal-addition deterministic test expectation.
 
 Remaining:
-- Implemented output extension normalization, parent-directory creation, create-new collision protection, digest serialization, and V1 collision prompts.
-- Implement terminal progress reporting and retry/cancellation behavior.
+- Complete progress lifecycle ordering so collision resolution and empty-input validation always happen before the bar starts, and skipped operations never display a bar.
+- Implement full retry behavior, including complete-operation restart with fresh random values and a new progress bar.
+- Implement immediate Ctrl+C cancellation behavior.
 - Complete platform-specific output permission enforcement, including Windows ACL behavior.
 - Validate and harden the connected V1 CLI flow.
 - Build and run formatting, compilation, and tests in a suitable Rust environment.
 
-The algorithm, input, and initial output layers are implemented in source, and the V1 CLI is connected through digest writing. Progress reporting, full retry/cancellation behavior, and Windows ACL enforcement remain pending. No Cargo build or test execution has been performed in this environment.
+The progress renderer and six-stage progress callbacks are now present and connected. The current integration still needs lifecycle hardening: collision prompts occur after transformation/progress has begun, contrary to the normative ordering. Retry, cancellation, Windows ACL enforcement, and runtime verification remain pending. No Cargo build or test execution has been performed in this environment.
 
 ## Phase 4 — Pipeline validation and hardening
 
