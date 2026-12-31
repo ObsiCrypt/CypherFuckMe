@@ -8,7 +8,7 @@ Project: Cypher Fuck Me (CFM)
 |---|---|---|
 | Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
 | Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Documentation baseline recorded |
-| Phase 3 | Rust foundation, V1 CLI/input, randomness, and transformation pipeline | In progress: source implemented through digest generation; output/runtime verification pending |
+| Phase 3 | Rust foundation, V1 CLI/input, randomness, and transformation pipeline | In progress: V1 output writing and collision prompts implemented; progress, retry, Windows ACLs, and runtime verification pending |
 | Phase 4 | Deterministic pipeline validation and hardening | Not started |
 | Phase 5 | End-to-end V1 tests and platform acceptance | Not started |
 | Phase 6 | V1 release | Not started |
@@ -21,11 +21,12 @@ Project: Cypher Fuck Me (CFM)
 - UTF-8 preparation for direct text input and raw-byte acquisition for individual files.
 - Production random sampling through `rand` and injectable scripted random values for tests.
 - Six-stage transformation pipeline and BLAKE3-256 digest generation.
+- Output path normalization, extension forcing, parent-directory creation, atomic create-new writing, and collision menu handling.
 - Initial unit tests for CLI parsing, input handling, and transformation-stage behavior.
 
 ## Phase 3 remaining acceptance criteria
 
-- Implement output path normalization, collision handling, safe writing, and permissions.
+- Finish platform-specific output permissions, including Windows ACL enforcement.
 - Connect V1 commands to output writing.
 - Implement V1 progress reporting, retry, and cancellation behavior.
 - Cargo formatting, compilation, and relevant tests pass in a suitable Rust environment.
