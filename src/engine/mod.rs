@@ -48,10 +48,7 @@ where
     Ok(digest)
 }
 
-fn step_six<C: FnMut() -> bool>(
-    value: &str,
-    is_cancelled: &mut C,
-) -> Result<String, String> {
+fn step_six<C: FnMut() -> bool>(value: &str, is_cancelled: &mut C) -> Result<String, String> {
     let mut hasher = blake3::Hasher::new();
     for chunk in value.as_bytes().chunks(64 * 1024) {
         check_cancelled(is_cancelled)?;
@@ -126,10 +123,7 @@ fn step_one<R: RandomSource, C: FnMut() -> bool>(
     Ok(bits)
 }
 
-fn is_alternating<C: FnMut() -> bool>(
-    bits: &[u8],
-    is_cancelled: &mut C,
-) -> Result<bool, String> {
+fn is_alternating<C: FnMut() -> bool>(bits: &[u8], is_cancelled: &mut C) -> Result<bool, String> {
     if bits.len() <= 1 {
         return Ok(true);
     }
@@ -146,8 +140,7 @@ fn is_alternating<C: FnMut() -> bool>(
 
 #[cfg(test)]
 fn reduce_runs_once(bits: &[u8]) -> Vec<u8> {
-    reduce_runs_once_with_cancel(bits, &mut || false)
-        .expect("non-cancelled run reduction")
+    reduce_runs_once_with_cancel(bits, &mut || false).expect("non-cancelled run reduction")
 }
 
 fn reduce_runs_once_with_cancel<C: FnMut() -> bool>(
@@ -389,7 +382,10 @@ mod tests {
             step_six("abc", &mut || false).expect("hash should complete"),
             "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
         );
-        assert_eq!(step_six("é", &mut || false).expect("hash should complete").len(), 64);
+        assert_eq!(
+            step_six("é", &mut || false).expect("hash should complete").len(),
+            64
+        );
     }
 
     #[test]
@@ -405,8 +401,7 @@ mod tests {
                         expected = reduce_runs_once(&expected);
                     }
 
-                    let mut random =
-                        crate::random::test_support::ScriptedRandom::new([iterations]);
+                    let mut random = crate::random::test_support::ScriptedRandom::new([iterations]);
                     let actual = step_one(original.clone(), &mut random, &mut || false)
                         .expect("optimized Step One should complete");
                     assert_eq!(
