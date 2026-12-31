@@ -123,6 +123,16 @@ CFM uses the Rust rand crate. It does not use a crate named random and does not 
 
 The existing V2 rules are recorded in [V2 Directory Specification](docs/V2_DIRECTORY_SPECIFICATION.md). They are intentionally out of scope until V1 is complete.
 
+## V1 release packages
+
+The V1 release workflow is prepared for version-matched tags (the `v` prefix plus the Cargo package version). It runs the full validation matrix and creates:
+
+- Linux x86_64: `cypherfuckme-linux-x86_64.tar.gz`
+- Windows x86_64: `cypherfuckme-windows-x86_64.zip`
+- A SHA-256 checksum file for each package.
+
+Each package contains the executable, README, and MIT license. The release workflow verifies both checksums before publishing. No V1 release is published until the matching version tag is pushed.
+
 ## Build and test
 
 Requires a stable Rust toolchain with Cargo (Rust 2024 edition support).
