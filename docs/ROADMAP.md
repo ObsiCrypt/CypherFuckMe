@@ -8,7 +8,7 @@ Project: Cypher Fuck Me (CFM)
 |---|---|---|
 | Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
 | Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Documentation baseline recorded |
-| Phase 3 | Rust foundation, V1 CLI/input, randomness, and transformation pipeline | In progress: progress renderer and stage callbacks connected; lifecycle ordering, retry, cancellation, Windows ACLs, and runtime verification pending |
+| Phase 3 | Rust foundation, V1 CLI/input, randomness, and transformation pipeline | In progress: retry orchestration and cooperative cancellation implemented; platform/runtime verification pending |
 | Phase 4 | Deterministic pipeline validation and hardening | Not started |
 | Phase 5 | End-to-end V1 tests and platform acceptance | Not started |
 | Phase 6 | V1 release | Not started |
@@ -22,15 +22,15 @@ Project: Cypher Fuck Me (CFM)
 - Production random sampling through `rand` and injectable scripted random values for tests.
 - Six-stage transformation pipeline and BLAKE3-256 digest generation.
 - Output path normalization, extension forcing, parent-directory creation, atomic create-new writing, and collision menu handling.
-- Fixed-width progress renderer and six-stage progress callbacks, connected to the V1 flow.
-- Initial unit tests for CLI parsing, input handling, and transformation-stage behavior.
+- Fixed-width progress renderer and six-stage progress callbacks.
+- Two-attempt full-operation retry flow; retries re-read/revalidate input, re-check output, use a fresh random source, and restart progress.
+- Ctrl+C signal handler with cooperative checks inside potentially long-running algorithm stages.
+- Initial unit tests for CLI parsing, input handling, transformation-stage behavior, and cancellation.
 
 ## Phase 3 remaining acceptance criteria
 
-- Resolve output collisions before starting progress; skipped operations must not display a progress bar.
-- Finish progress at 100% only after output writing succeeds.
-- Implement full-operation retry with fresh random values and progress reset.
-- Implement immediate Ctrl+C cancellation and exit code behavior.
+- Verify Ctrl+C while the process is blocked waiting for interactive terminal input on Windows and Linux.
+- Resolve any output collision race after preflight without overwriting existing files.
 - Finish platform-specific output permissions, including Windows ACL enforcement.
 - Cargo formatting, compilation, and relevant tests pass in a suitable Rust environment.
 
