@@ -13,7 +13,7 @@ This document defines the automated and platform-acceptance tests required befor
 - Input tests cover UTF-8 preparation, raw file bytes, and empty-input rejection.
 - Output tests cover extension normalization, digest validation, exact serialization, collision safety, and Unix permission bits; Windows CI executes the Windows ACL path.
 - Directory unit tests cover recursive raw-byte aggregation, hidden files, empty-file skipping, empty-tree rejection, internal/external symbolic links, loops, duplicate link targets, and output exclusion on Unix.
-- V1 CLI integration tests cover text mode, Unicode text, binary file mode/source preservation, empty text and zero-byte file rejection before progress, directory-based default filenames, nested output directory creation and failure, Unicode/space paths, relative paths, every collision branch, custom-name fallback, progress completion and skip behavior, retry revalidation, automatic stop after the second failure, Unix Ctrl+C while waiting for input, help/version, and large alternating input.
+- V1 CLI integration tests cover text mode, Unicode text, binary file mode/source preservation, empty text and zero-byte file rejection before progress, directory-based default filenames, nested output directory creation and failure, Unicode/space paths, relative paths, every collision branch, the preflight/write collision race, custom-name fallback, progress completion and skip behavior, retry revalidation, automatic stop after the second failure, Unix Ctrl+C while waiting for input, help/version, and large alternating input.
 - GitHub Actions runs formatting, compilation, all unit/integration tests, and Clippy on both Ubuntu and Windows. Every subsequent V1 change must pass both matrix jobs before it is accepted.
 
 
