@@ -4,15 +4,16 @@ Project: Cypher Fuck Me (CFM)
 -->
 # Testing Strategy
 
-This document defines the automated and platform-acceptance tests required before implementation can be accepted. GitHub Actions runs formatting, compilation, the complete test suite, and Clippy on Ubuntu and Windows.
+This document defines the automated and platform-acceptance tests required before implementation can be accepted. GitHub Actions runs formatting, compilation, the complete test suite, Clippy, and an optimized release build on Ubuntu and Windows.
 
 ## Existing automated coverage
 
-- Deterministic tests cover bit conversion, exact run mappings, Step One iteration-count reuse and alternating-cycle parity, Step Two leading-zero/short groups, Step Three boundary groups, Step Four all digit values and redraw behavior, Step Five all mappings and hexadecimal boundaries, primality, cancellation, and BLAKE3 known vectors.
+- Deterministic tests cover bit conversion, exact run mappings, Step One iteration-count reuse and alternating-cycle parity, exhaustive optimized-vs-naive Step One equivalence for short streams, Step Two leading-zero/short groups, Step Three boundary groups, Step Four all digit values and redraw behavior, Step Five all mappings and hexadecimal boundaries, primality, cancellation inside large stages, and BLAKE3 known vectors.
+- Production RNG smoke tests verify inclusive range bounds and singleton ranges; the implementation uses rand 0.9 inclusive random_range sampling.
 - Input tests cover UTF-8 preparation, raw file bytes, and empty-input rejection.
 - Output tests cover extension normalization, digest validation, exact serialization, collision safety, and Unix permission bits; Windows CI executes the Windows ACL path.
 - Directory unit tests cover recursive raw-byte aggregation, hidden files, empty-file skipping, empty-tree rejection, internal/external symbolic links, loops, duplicate link targets, and output exclusion on Unix.
-- V1 CLI integration tests cover text mode, binary file mode/source preservation, empty text and zero-byte file rejection before progress, directory-based default filenames, nested output directory creation, Unicode/space paths, relative paths, every collision branch, custom-name fallback, retry revalidation, automatic stop after the second failure, Unix Ctrl+C while waiting for input, help/version, and large alternating input.
+- V1 CLI integration tests cover text mode, Unicode text, binary file mode/source preservation, empty text and zero-byte file rejection before progress, directory-based default filenames, nested output directory creation and failure, Unicode/space paths, relative paths, every collision branch, custom-name fallback, progress completion and skip behavior, retry revalidation, automatic stop after the second failure, Unix Ctrl+C while waiting for input, help/version, and large alternating input.
 - GitHub Actions runs formatting, compilation, all unit/integration tests, and Clippy on both Ubuntu and Windows. Every subsequent V1 change must pass both matrix jobs before it is accepted.
 
 
