@@ -390,6 +390,10 @@ fn collision_fast_rename_uses_first_available_numeric_suffix() {
 
 #[test]
 fn missing_input_can_be_retried_after_the_source_becomes_available() {
+    use std::io::Read;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
     let directory = fixture_dir("retry-input");
     let source = directory.join("appears-after-failure.bin");
     let output_path = directory.join("result.cypherfuckme");
@@ -401,20 +405,51 @@ fn missing_input_can_be_retried_after_the_source_becomes_available() {
         .arg(directory.join("result"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::null())
         .spawn()
         .expect("start CFM");
 
-    std::thread::sleep(std::time::Duration::from_millis(150));
+    let mut stdout = child.stdout.take().expect("capture stdout");
+    let (sender, receiver) = mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        let mut byte = [0u8; 1];
+        while stdout.read(&mut byte).unwrap_or(0) == 1 {
+            if sender.send(byte[0]).is_err() {
+                break;
+            }
+        }
+    });
+
+    let mut captured = String::new();
+    loop {
+        let byte = receiver
+            .recv_timeout(Duration::from_secs(5))
+            .expect("CFM should reach the retry prompt");
+        captured.push(char::from(byte));
+        if captured.ends_with("Choose an option: ") {
+            break;
+        }
+    }
+
     fs::write(&source, [0x41, 0x42, 0x43]).unwrap();
-    child.stdin.take().unwrap().write_all(b"A\n").unwrap();
-    let output = child.wait_with_output().expect("wait for CFM");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"A\\n")
+        .unwrap();
+    let status = child.wait().expect("wait for CFM");
+    while let Ok(byte) = receiver.try_recv() {
+        captured.push(char::from(byte));
+    }
+    reader.join().expect("stdout reader should finish");
 
     assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stdout)
+        status.success(),
+        "CFM output: {captured}"
     );
+    assert!(captured.contains("Operation failed."));
+    assert!(captured.contains("Operation completed successfully."));
     assert!(is_digest(&fs::read_to_string(output_path).unwrap()));
     fs::remove_dir_all(directory).unwrap();
 }
