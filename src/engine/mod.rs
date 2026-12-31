@@ -21,17 +21,17 @@ where
         return Err("Empty input is not allowed.".to_owned());
     }
 
-    let bits = bytes_to_bits(input);
+    let bits = bytes_to_bits_with_cancel(input, &mut is_cancelled)?;
     check_cancelled(&mut is_cancelled)?;
 
     let step_one_result = step_one(bits, random, &mut is_cancelled)?;
     on_stage_complete(1);
 
-    let decimal = step_two(&step_one_result);
+    let decimal = step_two_with_cancel(&step_one_result, &mut is_cancelled)?;
     check_cancelled(&mut is_cancelled)?;
     on_stage_complete(2);
 
-    let divided = step_three(&decimal);
+    let divided = step_three_with_cancel(&decimal, &mut is_cancelled)?;
     check_cancelled(&mut is_cancelled)?;
     on_stage_complete(3);
 
@@ -42,14 +42,23 @@ where
     on_stage_complete(5);
 
     check_cancelled(&mut is_cancelled)?;
-    let digest = step_six(&randomized);
+    let digest = step_six(&randomized, &mut is_cancelled)?;
     on_stage_complete(6);
 
     Ok(digest)
 }
 
-fn step_six(value: &str) -> String {
-    blake3::hash(value.as_bytes()).to_hex().to_string()
+fn step_six<C: FnMut() -> bool>(
+    value: &str,
+    is_cancelled: &mut C,
+) -> Result<String, String> {
+    let mut hasher = blake3::Hasher::new();
+    for chunk in value.as_bytes().chunks(64 * 1024) {
+        check_cancelled(is_cancelled)?;
+        hasher.update(chunk);
+    }
+    check_cancelled(is_cancelled)?;
+    Ok(hasher.finalize().to_hex().to_string())
 }
 
 fn check_cancelled<C: FnMut() -> bool>(is_cancelled: &mut C) -> Result<(), String> {
@@ -61,13 +70,27 @@ fn check_cancelled<C: FnMut() -> bool>(is_cancelled: &mut C) -> Result<(), Strin
 }
 
 fn bytes_to_bits(input: &[u8]) -> Vec<u8> {
-    let mut bits = Vec::with_capacity(input.len() * 8);
-    for byte in input {
+    bytes_to_bits_with_cancel(input, &mut || false).expect("non-cancelled bit conversion")
+}
+
+fn bytes_to_bits_with_cancel<C: FnMut() -> bool>(
+    input: &[u8],
+    is_cancelled: &mut C,
+) -> Result<Vec<u8>, String> {
+    let capacity = input
+        .len()
+        .checked_mul(8)
+        .ok_or_else(|| "Input is too large to convert to bits.".to_owned())?;
+    let mut bits = Vec::with_capacity(capacity);
+    for (index, byte) in input.iter().enumerate() {
+        if index % 4096 == 0 {
+            check_cancelled(is_cancelled)?;
+        }
         for shift in (0..8).rev() {
             bits.push((byte >> shift) & 1);
         }
     }
-    bits
+    Ok(bits)
 }
 
 fn step_one<R: RandomSource, C: FnMut() -> bool>(
@@ -95,7 +118,7 @@ fn step_one<R: RandomSource, C: FnMut() -> bool>(
             break;
         }
 
-        bits = reduce_runs_once(&bits);
+        bits = reduce_runs_once_with_cancel(&bits, is_cancelled)?;
         remaining -= 1;
     }
 
@@ -103,14 +126,28 @@ fn step_one<R: RandomSource, C: FnMut() -> bool>(
 }
 
 fn reduce_runs_once(bits: &[u8]) -> Vec<u8> {
+    reduce_runs_once_with_cancel(bits, &mut || false)
+        .expect("non-cancelled run reduction")
+}
+
+fn reduce_runs_once_with_cancel<C: FnMut() -> bool>(
+    bits: &[u8],
+    is_cancelled: &mut C,
+) -> Result<Vec<u8>, String> {
     let mut next = Vec::with_capacity(bits.len());
     let mut index = 0;
 
     while index < bits.len() {
+        if index % 4096 == 0 {
+            check_cancelled(is_cancelled)?;
+        }
         let bit = bits[index];
         let mut end = index + 1;
         while end < bits.len() && bits[end] == bit {
             end += 1;
+            if end % 4096 == 0 {
+                check_cancelled(is_cancelled)?;
+            }
         }
 
         let run_length = end - index;
@@ -123,26 +160,46 @@ fn reduce_runs_once(bits: &[u8]) -> Vec<u8> {
         index = end;
     }
 
-    next
+    Ok(next)
 }
 
 fn step_two(bits: &[u8]) -> String {
+    step_two_with_cancel(bits, &mut || false).expect("non-cancelled Step Two")
+}
+
+fn step_two_with_cancel<C: FnMut() -> bool>(
+    bits: &[u8],
+    is_cancelled: &mut C,
+) -> Result<String, String> {
     let mut output = String::new();
-    for group in bits.chunks(8) {
+    for (index, group) in bits.chunks(8).enumerate() {
+        if index % 4096 == 0 {
+            check_cancelled(is_cancelled)?;
+        }
         let mut value = 0u16;
         for bit in group {
             value = (value << 1) | u16::from(*bit);
         }
         output.push_str(&value.to_string());
     }
-    output
+    Ok(output)
 }
 
 fn step_three(decimal: &str) -> String {
+    step_three_with_cancel(decimal, &mut || false).expect("non-cancelled Step Three")
+}
+
+fn step_three_with_cancel<C: FnMut() -> bool>(
+    decimal: &str,
+    is_cancelled: &mut C,
+) -> Result<String, String> {
     let bytes = decimal.as_bytes();
     let mut output = String::new();
 
-    for group in bytes.chunks(3) {
+    for (index, group) in bytes.chunks(3).enumerate() {
+        if index % 4096 == 0 {
+            check_cancelled(is_cancelled)?;
+        }
         if group.len() == 3 {
             let value = (u16::from(group[0] - b'0') * 100)
                 + (u16::from(group[1] - b'0') * 10)
@@ -153,7 +210,7 @@ fn step_three(decimal: &str) -> String {
         }
     }
 
-    output
+    Ok(output)
 }
 
 fn step_four<R: RandomSource, C: FnMut() -> bool>(
@@ -168,6 +225,7 @@ fn step_four<R: RandomSource, C: FnMut() -> bool>(
             .to_digit(10)
             .expect("Step Three emits decimal digits") as usize;
         let replacement = loop {
+            check_cancelled(is_cancelled)?;
             let candidate = random.range_usize(1, 9);
             if candidate != original {
                 break candidate;
@@ -306,10 +364,10 @@ mod tests {
     #[test]
     fn step_six_hashes_exact_utf8_bytes_with_blake3_256() {
         assert_eq!(
-            step_six("abc"),
+            step_six("abc", &mut || false).expect("hash should complete"),
             "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
         );
-        assert_eq!(step_six("é").len(), 64);
+        assert_eq!(step_six("é", &mut || false).expect("hash should complete").len(), 64);
     }
 
     #[test]
