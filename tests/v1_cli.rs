@@ -562,6 +562,7 @@ fn ctrl_c_cancels_while_waiting_at_retry_prompt_without_retry() {
         .spawn()
         .expect("start CFM");
 
+    let _stdin_guard = child.stdin.take().expect("keep stdin open until cancellation");
     let mut stdout = child.stdout.take().expect("capture stdout");
     let (sender, receiver) = mpsc::channel();
     let reader = std::thread::spawn(move || {
