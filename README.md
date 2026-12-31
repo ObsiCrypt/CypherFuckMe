@@ -6,7 +6,7 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: V1-only completion is the active objective. Phase 3's Rust foundation is implemented; V1 deterministic hardening and acceptance coverage are continuing through Phases 4 and 5. V2 is frozen and will not be extended until V1 is validated and released.
+> Status: V1 implementation and platform acceptance are complete. Phases 1–5 are complete; cross-platform release automation is prepared for Cargo version 0.1.0. The public GitHub Release will be published when the matching v0.1.0 tag is pushed. V2 remains frozen.
 
 CFM V1 accepts direct text or one arbitrary file. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
@@ -18,17 +18,17 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 - `rand`, `blake3`, and `ctrlc` dependencies are declared and used by the source implementation.
 - V1 command parsing supports the approved `text` and `file` command forms. `--output` is required and accepts either a file path or a directory destination.
 - Text input is prepared as UTF-8 bytes.
-- Individual files are read as raw bytes, with zero-byte files rejected.
+- Individual files are preflighted as readable/non-empty, then read as raw bytes in cancellable 64 KiB chunks after progress starts. Zero-byte files are rejected before progress.
 - Production random sampling uses the approved `rand` crate; tests can inject scripted random values.
-- All six transformation stages and BLAKE3-256 digest generation are implemented.
-- Deterministic unit tests cover CLI parsing, input handling, transformation-stage boundary vectors, cancellation, output behavior, and BLAKE3 known vectors. V1 CLI integration tests cover text, raw-file, empty input, directory-based default filenames, Unicode/space paths, and collision handling.
+- All six transformation stages and BLAKE3-256 digest generation are implemented. Step One includes exact fast-forwards for alternating cycles and the pathological alternating-prefix/zero-pair suffix sequence.
+- Cross-platform acceptance passed with 53 unit tests on both platforms, 23 integration tests on Ubuntu, and 22 integration tests on Windows. Coverage includes deterministic algorithm vectors, optimized-vs-naive Step One equivalence, cancellation, BLAKE3, text/file modes, binary source preservation, Unicode/space and relative paths, default output names, all collision branches and collision races, retry limits/progress restart, help/version, permissions, and large inputs.
 - Output path normalization, parent-directory creation, collision-safe writing, digest serialization, and interactive collision prompts are implemented.
-- A fixed-width 20-character progress renderer reports two-decimal percentages and supports Unicode/ASCII display.
+- A fixed-width 20-character progress renderer reports two-decimal percentages and supports Unicode/ASCII display. It starts before full input materialization, advances equally across the six algorithm stages, and reaches 100% only after output writing and permission application.
 - The engine exposes completion callbacks for its six algorithm stages, connected to the V1 progress renderer.
 - A maximum of two complete attempts is enforced. A retry re-prepares the input, rechecks the output path/collision, restarts progress at zero, and runs the complete transformation with a fresh random source.
 - Ctrl+C is registered through a signal handler. The engine checks the cancellation flag between stages and inside the iterative/digit-processing stages; interactive input is polled through a worker channel so cancellation remains responsive while waiting for a line. Cancellation exits with code 1 and does not offer retry.
 - Unix output permissions are set to 0644. Windows output ACLs grant the creating account read/write/delete and Everyone read-only access.
-- GitHub Actions checks formatting, compilation, tests, and Clippy on Ubuntu and Windows. Every new V1 change must pass both platforms before acceptance.
+- GitHub Actions passed formatting, compilation, all tests, Clippy with warnings denied, optimized release builds, and Linux/Windows archive plus SHA-256 smoke tests on both platforms.
 
 ## Version scope
 
