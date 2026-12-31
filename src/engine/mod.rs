@@ -39,30 +39,34 @@ fn step_one<R: RandomSource>(mut bits: Vec<u8>, random: &mut R) -> Vec<u8> {
     let iterations = random.range_usize(original_bit_count / 2, original_bit_count);
 
     for _ in 0..iterations {
-        let mut next = Vec::with_capacity(bits.len());
-        let mut index = 0;
-
-        while index < bits.len() {
-            let bit = bits[index];
-            let mut end = index + 1;
-            while end < bits.len() && bits[end] == bit {
-                end += 1;
-            }
-
-            let run_length = end - index;
-            let output = if bit == 0 {
-                u8::from(run_length % 2 == 1)
-            } else {
-                u8::from(is_prime(run_length))
-            };
-            next.push(output);
-            index = end;
-        }
-
-        bits = next;
+        bits = reduce_runs_once(&bits);
     }
 
     bits
+}
+
+fn reduce_runs_once(bits: &[u8]) -> Vec<u8> {
+    let mut next = Vec::with_capacity(bits.len());
+    let mut index = 0;
+
+    while index < bits.len() {
+        let bit = bits[index];
+        let mut end = index + 1;
+        while end < bits.len() && bits[end] == bit {
+            end += 1;
+        }
+
+        let run_length = end - index;
+        let output = if bit == 0 {
+            u8::from(run_length % 2 == 1)
+        } else {
+            u8::from(is_prime(run_length))
+        };
+        next.push(output);
+        index = end;
+    }
+
+    next
 }
 
 fn step_two(bits: &[u8]) -> String {
@@ -168,8 +172,10 @@ mod tests {
     #[test]
     fn step_one_reduces_each_maximal_run_once_per_pass() {
         // One pass: 000 -> 1, 11 -> 1, 0000 -> 0.
-        let mut random = crate::random::test_support::ScriptedRandom::new([1]);
-        assert_eq!(step_one(vec![0, 0, 0, 1, 1, 0, 0, 0, 0], &mut random), vec![1, 1, 0]);
+        assert_eq!(
+            reduce_runs_once(&[0, 0, 0, 1, 1, 0, 0, 0, 0]),
+            vec![1, 1, 0]
+        );
     }
 
     #[test]
@@ -181,6 +187,18 @@ mod tests {
     fn step_three_divides_complete_groups_and_preserves_short_tail() {
         assert_eq!(step_three("65667123456"), "1641675856");
         assert_eq!(step_three("12345"), "3045");
+    }
+
+    #[test]
+    fn step_four_replaces_each_digit_with_a_different_value() {
+        let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3, 4]);
+        assert_eq!(step_four("0123", &mut random), "1234");
+    }
+
+    #[test]
+    fn step_five_applies_all_selected_operations() {
+        let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3, 4, 15, 5, 6]);
+        assert_eq!(step_five("123456", &mut random), "1bC0D29");
     }
 
     #[test]
