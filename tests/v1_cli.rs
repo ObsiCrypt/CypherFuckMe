@@ -439,10 +439,10 @@ fn missing_input_can_be_retried_after_the_source_becomes_available() {
         .write_all(b"A\\n")
         .unwrap();
     let status = child.wait().expect("wait for CFM");
+    reader.join().expect("stdout reader should finish");
     while let Ok(byte) = receiver.try_recv() {
         captured.push(char::from(byte));
     }
-    reader.join().expect("stdout reader should finish");
 
     assert!(
         status.success(),
