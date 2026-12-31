@@ -197,7 +197,7 @@ Run these examples in PowerShell from the folder containing `cypherfuckme.exe).
 .\cypherfuckme.exe --version
 ```
 
-If you added CFM to PATH, use \`cypherfuckme.exe\` instead of the current-folder form \`.\cypherfuckme.exe\`.
+If you added CFM to PATH, use `cypherfuckme.exe` instead of the current-folder form `.\cypherfuckme.exe`.
 
 ---
 
