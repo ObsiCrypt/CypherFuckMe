@@ -2,10 +2,11 @@
 
 //! Raw-byte reading for an individual file.
 
-use std::fs::{self, File};
-use std::io::{self, Read};
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
+#[derive(Debug)]
 pub struct PreparedFile {
     file: File,
     first_byte: u8,
@@ -47,6 +48,7 @@ pub fn prepare_file(path: &Path) -> Result<PreparedFile, String> {
     })
 }
 
+#[cfg(test)]
 pub fn read_file(path: &Path) -> Result<Vec<u8>, String> {
     prepare_file(path)?.read_all()
 }
@@ -54,6 +56,7 @@ pub fn read_file(path: &Path) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
