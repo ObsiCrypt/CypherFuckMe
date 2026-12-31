@@ -30,10 +30,16 @@ enum PreparedInput {
 }
 
 impl PreparedInput {
-    fn read_all(self) -> Result<Vec<u8>, String> {
+    fn read_all<C: FnMut() -> bool>(
+        self,
+        mut is_cancelled: C,
+    ) -> Result<Vec<u8>, String> {
+        if is_cancelled() {
+            return Err("Operation cancelled by user.".to_owned());
+        }
         match self {
             Self::Text(value) => input::text::prepare_text(&value),
-            Self::File(file) => file.read_all(),
+            Self::File(file) => file.read_all_with_cancel(is_cancelled),
             Self::Bytes(bytes) => Ok(bytes),
         }
     }
@@ -128,7 +134,7 @@ fn main() -> ExitCode {
             continue;
         }
 
-        let bytes = match prepared_input.read_all() {
+        let bytes = match prepared_input.read_all(is_cancelled) {
             Ok(bytes) => bytes,
             Err(error) => {
                 let _ = bar.clear();
