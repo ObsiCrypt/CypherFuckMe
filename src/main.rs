@@ -303,7 +303,7 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
     match prompt_choice("Choose an option: ", &['A', 'B']) {
         Ok('A') => true,
         Ok('B') => false,
-        Err(_) => false,
+        Ok(_) | Err(_) => false,
     }
 }
 
