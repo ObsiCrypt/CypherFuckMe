@@ -314,6 +314,53 @@ mod tests {
     }
 
     #[test]
+    fn step_one_does_not_stop_early_when_only_one_bit_remains() {
+        let mut random = crate::random::test_support::ScriptedRandom::new([1]);
+        assert_eq!(
+            step_one(vec![0], &mut random, &mut || false).expect("one pass"),
+            vec![1]
+        );
+    }
+
+    #[test]
+    fn step_two_preserves_leading_zero_value_and_short_tail_rules() {
+        assert_eq!(step_two(&[0, 0, 0, 0, 0, 0, 0, 1]), "1");
+        assert_eq!(step_two(&[1, 1, 1, 1, 1, 1, 1]), "127");
+    }
+
+    #[test]
+    fn step_three_handles_zero_and_maximum_complete_groups() {
+        assert_eq!(step_three("000999"), "0249");
+        assert_eq!(step_three("1234"), "304");
+    }
+
+    #[test]
+    fn step_four_replaces_all_digit_values_and_redraws_matches() {
+        let mut random =
+            crate::random::test_support::ScriptedRandom::new([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 1]);
+        assert_eq!(
+            step_four("0123456789", &mut random, &mut || false).expect("not cancelled"),
+            "1234567891"
+        );
+    }
+
+    #[test]
+    fn step_five_covers_full_prime_mapping_and_hexadecimal_boundaries() {
+        let mut prime_random =
+            crate::random::test_support::ScriptedRandom::new([6, 6, 6, 6, 6, 6, 6, 6, 6]);
+        assert_eq!(
+            step_five("123456789", &mut prime_random, &mut || false).expect("prime mapping"),
+            "71317192329313741"
+        );
+
+        let mut hex_random = crate::random::test_support::ScriptedRandom::new([4, 0, 4, 15]);
+        assert_eq!(
+            step_five("19", &mut hex_random, &mut || false).expect("hex boundaries"),
+            "0118"
+        );
+    }
+
+    #[test]
     fn step_one_selects_iteration_count_once_and_reuses_it() {
         let mut random = crate::random::test_support::ScriptedRandom::new([4]);
         let result = step_one(vec![0, 1, 0, 0, 0, 0, 0, 1], &mut random, &mut || false)
