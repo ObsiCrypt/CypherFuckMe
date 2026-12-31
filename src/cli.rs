@@ -48,7 +48,7 @@ where
             let flag = args
                 .next()
                 .ok_or_else(|| CliError("Missing required --output argument.".to_owned()))?;
-            if flag != OsString::from("--output") {
+            if flag != "--output" {
                 return Err(CliError(
                     "Expected --output after the input argument.".to_owned(),
                 ));
@@ -90,7 +90,7 @@ where
             let next = args.next();
             let output = match next {
                 None => None,
-                Some(flag) if flag == OsString::from("--output") => {
+                Some(flag) if flag == "--output" => {
                     let path = args.next().ok_or_else(|| {
                         CliError("Missing output path after --output.".to_owned())
                     })?;
