@@ -138,7 +138,7 @@ Each package contains the executable, README, and MIT license. The release workf
 Requires a stable Rust toolchain with Cargo (Rust 2024 edition support).
 
 ~~~bash
-cargo build --release
+cargo build --release --locked
 cargo test --all-targets --locked
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
