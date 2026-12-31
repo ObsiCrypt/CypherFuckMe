@@ -9,10 +9,10 @@ Project: Cypher Fuck Me (CFM)
 | Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
 | Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Documentation baseline recorded |
 | Phase 3 | Rust foundation, V1 CLI/input, randomness, transformation pipeline, output safety, and cross-platform CI | Completed |
-| Phase 4 | Deterministic pipeline validation and hardening | Not started |
-| Phase 5 | End-to-end V1 tests and platform acceptance | In progress: baseline CLI integration tests and CI checks exist; broader acceptance coverage remains |
-| Phase 6 | V1 release | Not started |
-| Phase 7 | V2 recursive directory support | Initial collector implemented; full V2 contract remains incomplete |
+| Phase 4 | V1 deterministic pipeline validation and hardening | In progress |
+| Phase 5 | V1 end-to-end tests and platform acceptance | In progress |
+| Phase 6 | V1 release | Blocked on Phase 4 and Phase 5 acceptance |
+| Phase 7 | V2 recursive directory support | Frozen until V1 is complete, validated, and released |
 
 ## Phase 3 completed work
 
@@ -38,14 +38,19 @@ Project: Cypher Fuck Me (CFM)
 
 **Completed.** No Phase 3 acceptance items remain.
 
-## Phase 4 focus
+## Phase 4 — V1 only
 
-Validate Steps One through Six against the normative specification with deterministic vectors, boundary cases, and property checks. Correct any implementation/specification mismatches before release.
+- Validate Steps One through Six against the normative specification with deterministic vectors, boundary cases, and property checks.
+- Verify Step One cycle optimization preserves the exact result for all iteration counts.
+- Test Step Five mappings and hexadecimal boundaries, including maximum sums.
+- Verify exact BLAKE3-256 vectors and UTF-8 input bytes.
+- Review large-input complexity and cancellation behavior.
 
 ## Phase 5 remaining acceptance criteria
 
 - Expand deterministic vectors and boundary/property tests for every stage.
-- Add broader integration coverage for retry, cancellation, output naming, collision branches, and large inputs.
+- Add broader integration coverage for retry, cancellation, output naming, every collision branch, and large inputs.
+- Test existing-directory and trailing-separator output destinations with V1 default filenames.
 - Verify paths containing spaces and non-ASCII characters on both platforms.
 - Verify input files remain unchanged for all supported file types.
 - Complete V1 platform acceptance, including output permission semantics and terminal behavior.
@@ -63,6 +68,6 @@ V1 must not be considered complete until:
 - Output naming, collision, retry, cancellation, and progress policies are tested.
 - User-facing documentation matches implemented behavior.
 
-## V2 gate
+## V2 freeze
 
-The initial V2 folder command and recursive collector are not a completed V2 release. Full V2 must still pass tests for recursive traversal, filesystem order, hidden files, empty inputs, symbolic-link boundaries and loops, duplicate link targets, output-directory exclusion, byte aggregation, permission elevation, original-user output ownership, global progress, and full-operation retry.
+V2 is intentionally frozen. Do not extend the folder command, traversal, permissions, or V2 tests while V1 remains incomplete. Resume V2 only after V1 has passed all Phase 4 and Phase 5 gates and the V1 release is complete.
