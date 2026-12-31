@@ -6,7 +6,7 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 3 is in progress. V1 core processing and the first V2 directory-collection path are implemented in source. Cross-platform CI has been added; the first CI run is pending. Runtime hardening and full V2 permission/elevation behavior remain in progress.
+> Status: Phase 3 completed. The V1 implementation baseline passes cross-platform CI on Ubuntu and Windows. The V2 folder collector is an initial implementation only; V2 elevation, full progress accounting, and complete acceptance coverage remain pending.
 
 CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
@@ -21,12 +21,12 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 - Individual files are read as raw bytes, with zero-byte files rejected.
 - Production random sampling uses the approved `rand` crate; tests can inject scripted random values.
 - All six transformation stages and BLAKE3-256 digest generation are implemented.
-- Initial unit tests cover CLI parsing, input handling, and core transformation-stage behavior.
+- Deterministic unit tests cover CLI parsing, input handling, core transformation stages, cancellation, directory collection, output behavior, and a BLAKE3 known vector. V1 CLI integration tests cover text, raw-file, empty-text, and collision Skip flows.
 - Output path normalization, parent-directory creation, collision-safe writing, digest serialization, and interactive collision prompts are implemented.
 - A fixed-width 20-character progress renderer reports two-decimal percentages and supports Unicode/ASCII display.
 - The engine exposes completion callbacks for its six algorithm stages, connected to the V1 progress renderer.
 - A maximum of two complete attempts is enforced. A retry re-prepares the input, rechecks the output path/collision, restarts progress at zero, and runs the complete transformation with a fresh random source.
-- Ctrl+C is registered through a signal handler. The engine checks the cancellation flag between stages and inside the iterative/digit-processing stages; cancellation exits with code 1 and does not offer retry.
+- Ctrl+C is registered through a signal handler. The engine checks the cancellation flag between stages and inside the iterative/digit-processing stages; interactive input is polled through a worker channel so cancellation remains responsive while waiting for a line. Cancellation exits with code 1 and does not offer retry.
 - Windows ACL enforcement and cross-platform runtime verification remain pending.
 - No Cargo build, formatting check, or test execution has been performed yet.
 
@@ -83,7 +83,7 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, and cancellation are implemented in source. The commands are not yet considered operationally verified: Windows ACL enforcement and Cargo build/test execution remain pending. V2 folder mode has an initial directory-collection implementation, but it is not yet complete or operationally verified.
+V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, cancellation, output collision handling, and output permissions are implemented. The V1 baseline has passed formatting, compilation, tests, and Clippy on Ubuntu and Windows. Broader V1 acceptance work remains in Phases 4 and 5. V2 folder mode has an initial directory-collection implementation, but it is not yet complete or release-verified.
 
 ## Randomness
 
@@ -101,7 +101,7 @@ CFM uses the Rust rand crate. It does not use a crate named random and does not 
 - Empty text, zero-byte V1 files, and empty aggregate V2 input are rejected before progress begins.
 - On processing failure, the user can retry once; retry revalidates/re-reads inputs and restarts the entire operation with fresh random values. A second failure stops automatically.
 - Ctrl+C cancels without retry and returns exit code 1.
-- Terminal interaction is English-only. Colors are used only when supported.
+- Terminal interaction is English-only. Success, error, warning, and information messages use semantic colors only when supported, with plain-text fallback.
 
 ## V2 directory contract
 
