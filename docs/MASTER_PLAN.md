@@ -64,7 +64,7 @@ Phase 3 has no remaining acceptance items. The initial V2 directory collector ex
 - Boundary, invalid-input, cancellation, and large-input tests.
 - BLAKE3 known-vector verification.
 - Confirm source files are never modified.
-- Verify every collision branch, retry, progress, and permission behavior on Ubuntu and Windows.
+- Verify every collision branch, the preflight/write collision race, retry, progress, and permission behavior on Ubuntu and Windows.
 - Require formatting, compilation, all tests, and Clippy to pass on both platforms after the final V1 change.
 
 ## Phase 6 — V1 release
