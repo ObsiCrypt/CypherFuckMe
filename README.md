@@ -6,7 +6,7 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 3 is in progress. V1 CLI parsing and input preparation have been implemented, but the transformation and output pipeline is not yet operational.
+> Status: Phase 3 is in progress. V1 command parsing, input preparation, the six-stage transformation pipeline, and BLAKE3 digest generation are implemented in source. Output writing and end-to-end execution are still pending.
 
 CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
@@ -15,12 +15,14 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 ## Current implementation status
 
 - Cargo package and Rust module layout have been created.
-- `rand` and `blake3` dependencies are declared.
+- `rand` and `blake3` dependencies are declared and used by the source implementation.
 - V1 command parsing supports the approved `text` and `file` command forms.
 - Text input is prepared as UTF-8 bytes.
 - Individual files are read as raw bytes, with zero-byte files rejected.
-- Initial unit tests have been added for CLI parsing and input handling.
-- Transformation, digest generation, output handling, permissions, progress reporting, and retry behavior remain unimplemented.
+- Production random sampling uses the approved `rand` crate; tests can inject scripted random values.
+- All six transformation stages and BLAKE3-256 digest generation are implemented.
+- Initial unit tests cover CLI parsing, input handling, and core transformation-stage behavior.
+- Output writing, path/collision handling, permissions, progress reporting, and retry behavior remain unimplemented.
 - No Cargo build, formatting check, or test execution has been performed yet.
 
 ## Version scope
@@ -76,11 +78,11 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-V1 text and file command parsing and input preparation are implemented. The commands are not yet end-to-end operational because the transformation and output stages are pending. V2 folder mode is specified but not implemented.
+V1 text and file command parsing, input preparation, random sampling, and digest transformation are implemented in source. The commands are not yet end-to-end operational because output handling and progress/retry behavior are pending. V2 folder mode is specified but not implemented.
 
 ## Randomness
 
-CFM uses the Rust rand crate. It does not use a crate named random and does not implement a custom PRNG for V1. Production randomness is separate from deterministic RNG injection used by tests. See [Random Engine](docs/RANDOM_ENGINE.md).
+CFM uses the Rust rand crate. It does not use a crate named random and does not implement a custom PRNG for V1. Production sampling uses inclusive ranges; deterministic scripted sampling is available to tests. See [Random Engine](docs/RANDOM_ENGINE.md).
 
 ## Output and safety rules
 
