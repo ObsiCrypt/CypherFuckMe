@@ -46,13 +46,17 @@ where
 
     if mode == "--help" || mode == "-h" {
         if args.next().is_some() {
-            return Err(CliError("Unexpected extra command-line arguments.".to_owned()));
+            return Err(CliError(
+                "Unexpected extra command-line arguments.".to_owned(),
+            ));
         }
         return Ok(Command::Help);
     }
     if mode == "--version" || mode == "-V" {
         if args.next().is_some() {
-            return Err(CliError("Unexpected extra command-line arguments.".to_owned()));
+            return Err(CliError(
+                "Unexpected extra command-line arguments.".to_owned(),
+            ));
         }
         return Ok(Command::Version);
     }
