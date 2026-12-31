@@ -23,6 +23,22 @@ enum DestinationDecision {
     Skipped,
 }
 
+enum PreparedInput {
+    Text(String),
+    File(input::file::PreparedFile),
+    Bytes(Vec<u8>),
+}
+
+impl PreparedInput {
+    fn read_all(self) -> Result<Vec<u8>, String> {
+        match self {
+            Self::Text(value) => input::text::prepare_text(&value),
+            Self::File(file) => file.read_all(),
+            Self::Bytes(bytes) => Ok(bytes),
+        }
+    }
+}
+
 fn main() -> ExitCode {
     if let Err(error) = ctrlc::set_handler(|| {
         CANCELLED.store(true, Ordering::SeqCst);
@@ -66,7 +82,7 @@ fn main() -> ExitCode {
             return cancelled_exit();
         }
 
-        let (bytes, requested_output) = match prepare_command(&command) {
+        let (prepared_input, requested_output) = match prepare_command(&command) {
             Ok(prepared) => prepared,
             Err(error) => {
                 if is_cancelled() {
@@ -78,14 +94,6 @@ fn main() -> ExitCode {
                 continue;
             }
         };
-
-        if bytes.is_empty() {
-            let error = "Empty input is not allowed.";
-            if !retry_or_exit(error, attempt) {
-                return ExitCode::from(1);
-            }
-            continue;
-        }
 
         let destination = match resolve_destination(&requested_output) {
             Ok(DestinationDecision::Ready(path)) => path,
@@ -115,6 +123,28 @@ fn main() -> ExitCode {
         if let Err(error) = bar.set(0.0) {
             let message = format!("Unable to render progress: {error}");
             if !retry_or_exit(&message, attempt) {
+                return ExitCode::from(1);
+            }
+            continue;
+        }
+
+        let bytes = match prepared_input.read_all() {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                let _ = bar.clear();
+                if is_cancelled() {
+                    return cancelled_exit();
+                }
+                if !retry_or_exit(&error, attempt) {
+                    return ExitCode::from(1);
+                }
+                continue;
+            }
+        };
+
+        if bytes.is_empty() {
+            let _ = bar.clear();
+            if !retry_or_exit("Empty input is not allowed.", attempt) {
                 return ExitCode::from(1);
             }
             continue;
@@ -243,25 +273,25 @@ fn write_digest_with_collision(
     }
 }
 
-fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String> {
+fn prepare_command(command: &cli::Command) -> Result<(PreparedInput, PathBuf), String> {
     match command {
         cli::Command::Text { value, output } => {
-            let bytes = input::text::prepare_text(value)?;
+            input::text::validate_text(value)?;
             let destination = resolve_v1_output(output, Path::new("output.cypherfuckme"));
-            Ok((bytes, destination))
+            Ok((PreparedInput::Text(value.clone()), destination))
         }
         cli::Command::File {
             input: path,
             output,
         } => {
-            let bytes = input::file::read_file(path)?;
+            let prepared = input::file::prepare_file(path)?;
             let filename = path.file_name().ok_or_else(|| {
                 "Could not determine input filename for default output.".to_owned()
             })?;
             let mut default_name = PathBuf::from(filename);
             default_name.set_extension(output::OUTPUT_EXTENSION);
             let destination = resolve_v1_output(output, &default_name);
-            Ok((bytes, destination))
+            Ok((PreparedInput::File(prepared), destination))
         }
         cli::Command::Help | cli::Command::Version => {
             unreachable!("help and version return before processing")
@@ -283,7 +313,7 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
             let normalized_output = output::normalize_path(&default_output)
                 .map_err(|error| format!("Invalid output path: {error}"))?;
             let bytes = input::directory::read_directory(path, &normalized_output)?;
-            Ok((bytes, normalized_output))
+            Ok((PreparedInput::Bytes(bytes), normalized_output))
         }
     }
 }
