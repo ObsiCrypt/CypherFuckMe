@@ -36,3 +36,23 @@ jobs:
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Build release binary
         run: cargo build --release --locked
+      - name: Smoke-test Linux release package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/cypherfuckme README.md LICENSE dist/
+          tar -czf cypherfuckme-linux-x86_64.tar.gz -C dist .
+          sha256sum cypherfuckme-linux-x86_64.tar.gz > cypherfuckme-linux-x86_64.tar.gz.sha256
+          sha256sum --check cypherfuckme-linux-x86_64.tar.gz.sha256
+      - name: Smoke-test Windows release package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/cypherfuckme.exe, README.md, LICENSE -Destination dist
+          Compress-Archive -Path dist/* -DestinationPath cypherfuckme-windows-x86_64.zip -Force
+          $hash = (Get-FileHash cypherfuckme-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  cypherfuckme-windows-x86_64.zip" | Set-Content cypherfuckme-windows-x86_64.zip.sha256 -NoNewline
+          $verified = (Get-FileHash cypherfuckme-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $verified) { throw "Windows release archive checksum verification failed." }
