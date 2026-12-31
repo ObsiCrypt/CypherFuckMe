@@ -1,0 +1,12 @@
+# Copyright (c) 2026 ObsiCrypt (Montassar ben Moussa ben Mouhamed Marzouki)
+
+[package]
+name = "cypherfuckme"
+version = "0.1.0"
+edition = "2024"
+description = "A deliberately lossy byte-transformation CLI"
+license = "MIT"
+
+[dependencies]
+blake3 = "1"
+rand = "0.9"
