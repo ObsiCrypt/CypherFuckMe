@@ -91,8 +91,56 @@ pub fn write_digest(requested: &Path, digest: &str) -> Result<PathBuf, OutputErr
         let _ = fs::remove_file(&path);
         return Err(OutputError::Io(error));
     }
+    drop(file);
+
+    if let Err(error) = apply_output_permissions(&path) {
+        let _ = fs::remove_file(&path);
+        return Err(OutputError::Io(error));
+    }
 
     Ok(path)
+}
+
+/// Enforce the documented owner/other-user access policy after atomic creation.
+fn apply_output_permissions(path: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o644))?;
+    }
+
+    #[cfg(windows)]
+    {
+        use std::process::Command;
+        let identity = Command::new("whoami").output()?;
+        if !identity.status.success() {
+            return Err(io::Error::other("Could not determine the current Windows user."));
+        }
+        let account = String::from_utf8_lossy(&identity.stdout).trim().to_owned();
+        if account.is_empty() {
+            return Err(io::Error::other("Could not determine the current Windows user."));
+        }
+
+        // icacls is a Windows inbox utility. Disable inherited grants, give the
+        // creating account read/write/delete, and grant Everyone read-only.
+        let result = Command::new("icacls")
+            .arg(path)
+            .arg("/inheritance:r")
+            .arg("/grant:r")
+            .arg(format!("{account}:(R,W,D)"))
+            .arg("/grant")
+            .arg("*S-1-1-0:(R)")
+            .output()?;
+        if !result.status.success() {
+            return Err(io::Error::other(format!(
+                "Could not apply the required Windows ACL: {}",
+                String::from_utf8_lossy(&result.stderr).trim()
+            )));
+        }
+    }
+
+    Ok(())
+}
 }
 
 #[cfg(test)]
