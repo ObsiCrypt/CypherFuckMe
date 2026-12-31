@@ -2,11 +2,15 @@
 
 //! UTF-8 preparation for direct text input.
 
-pub fn prepare_text(value: &str) -> Result<Vec<u8>, String> {
+pub fn validate_text(value: &str) -> Result<(), String> {
     if value.is_empty() {
         return Err("Empty input is not allowed.".to_owned());
     }
+    Ok(())
+}
 
+pub fn prepare_text(value: &str) -> Result<Vec<u8>, String> {
+    validate_text(value)?;
     Ok(value.as_bytes().to_vec())
 }
 
