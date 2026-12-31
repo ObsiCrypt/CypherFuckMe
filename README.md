@@ -6,7 +6,7 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 3 is in progress. V1 command parsing, input preparation, the six-stage transformation pipeline, BLAKE3 digest generation, output writing, and an initial progress renderer are implemented in source. Progress lifecycle hardening, retry/cancellation, Windows ACL enforcement, and runtime verification remain pending.
+> Status: Phase 3 is in progress. V1 command parsing, input preparation, the six-stage transformation pipeline, BLAKE3 digest generation, output writing, progress reporting, two-attempt retry orchestration, and cooperative Ctrl+C cancellation are implemented in source. Platform/runtime verification and Windows ACL enforcement remain pending.
 
 CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
@@ -15,7 +15,7 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 ## Current implementation status
 
 - Cargo package and Rust module layout have been created.
-- `rand` and `blake3` dependencies are declared and used by the source implementation.
+- `rand`, `blake3`, and `ctrlc` dependencies are declared and used by the source implementation.
 - V1 command parsing supports the approved `text` and `file` command forms.
 - Text input is prepared as UTF-8 bytes.
 - Individual files are read as raw bytes, with zero-byte files rejected.
@@ -24,8 +24,10 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 - Initial unit tests cover CLI parsing, input handling, and core transformation-stage behavior.
 - Output path normalization, parent-directory creation, collision-safe writing, digest serialization, and interactive collision prompts are implemented.
 - A fixed-width 20-character progress renderer reports two-decimal percentages and supports Unicode/ASCII display.
-- The engine exposes completion callbacks for its six algorithm stages, and the V1 flow currently connects these callbacks to the progress renderer.
-- Progress lifecycle ordering, full retry/cancellation behavior, and Windows ACL enforcement remain incomplete.
+- The engine exposes completion callbacks for its six algorithm stages, connected to the V1 progress renderer.
+- A maximum of two complete attempts is enforced. A retry re-prepares the input, rechecks the output path/collision, restarts progress at zero, and runs the complete transformation with a fresh random source.
+- Ctrl+C is registered through a signal handler. The engine checks the cancellation flag between stages and inside the iterative/digit-processing stages; cancellation exits with code 1 and does not offer retry.
+- Windows ACL enforcement and cross-platform runtime verification remain pending.
 - No Cargo build, formatting check, or test execution has been performed yet.
 
 ## Version scope
@@ -81,7 +83,7 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-V1 text and file command parsing, input preparation, random sampling, and digest transformation are implemented in source. The commands are connected through output writing, but are not yet considered operationally verified: progress lifecycle ordering, retry/cancellation, Windows ACL enforcement, and Cargo build/test execution remain pending. V2 folder mode is specified but not implemented.
+V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, and cancellation are implemented in source. The commands are not yet considered operationally verified: Windows ACL enforcement and Cargo build/test execution remain pending. V2 folder mode is specified but not implemented.
 
 ## Randomness
 
@@ -93,11 +95,12 @@ CFM uses the Rust rand crate. It does not use a crate named random and does not 
 - The extension is always .cypherfuckme. If a supplied output name has another extension, that extension is replaced.
 - Existing output files are never overwritten.
 - Collision choices are Choose another location, Skip, or Rename. Rename offers Custom Name and Fast Rename; Fast Rename uses the first free numeric suffix such as (1), (2), and so on.
+- Output directories are created and collisions are resolved before progress begins.
 - Relative output paths resolve from the process Current Working Directory.
-- Missing output directories are created automatically.
 - Original input files are never modified.
-- Empty text, zero-byte V1 files, and empty aggregate V2 input are rejected.
-- Ctrl+C cancellation is specified but not yet implemented.
+- Empty text, zero-byte V1 files, and empty aggregate V2 input are rejected before progress begins.
+- On processing failure, the user can retry once; retry revalidates/re-reads inputs and restarts the entire operation with fresh random values. A second failure stops automatically.
+- Ctrl+C cancels without retry and returns exit code 1.
 - Terminal interaction is English-only. Colors are used only when supported.
 
 ## V2 directory contract
