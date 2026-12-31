@@ -8,12 +8,12 @@ This document defines the automated and platform-acceptance tests required befor
 
 ## Existing automated coverage
 
-- Deterministic tests cover bit conversion, one-pass run reduction, Step One iteration-count reuse, Step Two short groups, Step Three grouping/division, Step Four redraw behavior, Step Five operations, primality, and BLAKE3 output.
+- Deterministic tests cover bit conversion, exact run mappings, Step One iteration-count reuse and alternating-cycle parity, Step Two leading-zero/short groups, Step Three boundary groups, Step Four all digit values and redraw behavior, Step Five all mappings and hexadecimal boundaries, primality, cancellation, and BLAKE3 known vectors.
 - Input tests cover UTF-8 preparation, raw file bytes, and empty-input rejection.
 - Output tests cover extension normalization, digest validation, exact serialization, collision safety, and Unix permission bits; Windows CI executes the Windows ACL path.
 - Directory unit tests cover recursive raw-byte aggregation, hidden files, empty-file skipping, empty-tree rejection, internal/external symbolic links, loops, duplicate link targets, and output exclusion on Unix.
-- V1 CLI integration tests cover text mode, binary file mode/source preservation, empty text rejection, and collision Skip.
-- The complete suite has passed on both Ubuntu and Windows in the latest completed CI baseline. Additional changes must pass the same checks.
+- V1 CLI integration tests cover text mode, binary file mode/source preservation, empty text and zero-byte file rejection, directory-based default filenames, nested output directory creation, Unicode/space paths, collision Skip, Custom Name collision fallback, and Choose Another Location.
+- GitHub Actions runs formatting, compilation, all unit/integration tests, and Clippy on both Ubuntu and Windows. Every subsequent V1 change must pass both matrix jobs before it is accepted.
 
 
 ## Random engine
@@ -81,7 +81,7 @@ This document defines the automated and platform-acceptance tests required befor
 - Source file is unchanged.
 - Output content is exactly the digest serialization.
 
-## V2 directory traversal and aggregation
+## V2 directory traversal and aggregation (frozen; do not execute as current work)
 
 - Single directory input.
 - Recursive nested directories at arbitrary depth.
@@ -102,17 +102,18 @@ This document defines the automated and platform-acceptance tests required befor
 - Inaccessible directories are skipped.
 - File-processing failure aborts the complete folder operation.
 
-## Permissions
+## V1 output permissions
 
-- Preflight detects whether elevation is required.
-- Elevation request occurs once before processing.
-- User refusal or elevation failure aborts immediately with exit code 1 and no retry.
-- Elevated privileges persist until process exit.
-- Output ownership is assigned to the original invoking user.
-- Owner receives read/write/delete control; other users receive read-only access.
-- Output can be opened by the ordinary user without elevation.
+- Output is created by the invoking process identity without elevation.
+- Linux output mode is 0644; the invoking user owns the file.
+- Windows ACL grants the creating account read/write/delete and Everyone read-only access.
+- Output can be opened and read without elevation.
 - Linux deletion behavior is tested through parent-directory permissions, not incorrectly inferred from file mode bits alone.
-- Windows ACL behavior matches the specified owner/other-user policy.
+- Windows ACL behavior is inspected and verified on the Windows CI runner.
+
+## V2 privilege and ownership tests (frozen)
+
+The following are deferred until V2 is explicitly resumed: elevation preflight, elevation refusal, elevated process lifetime, original-invoker ownership restoration, and V2 traversal permission behavior.
 
 ## Retry, cancellation, and progress
 
@@ -123,8 +124,8 @@ This document defines the automated and platform-acceptance tests required befor
 - Success exits 0.
 - Progress appears even for fast operations.
 - Progress is one 20-character line, two decimal places, Unicode/ASCII fallback, instant updates, and no step label.
-- Progress includes input preparation/read, transformation, and output write.
-- V2 uses one global bar for the entire folder operation.
+- Progress includes input preparation/read, transformation, and output write. The precise weighting of I/O versus the six algorithm stages remains an open V1 specification detail and must be closed before V1 release.
+- V2 global progress is frozen and not part of current work.
 - Success retains 100%; failure ends/hides the active bar; retry starts at 0%; skip has no bar.
 
 ## Testability requirements
