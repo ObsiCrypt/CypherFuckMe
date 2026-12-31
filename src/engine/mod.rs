@@ -135,7 +135,7 @@ fn fast_forward_zero_pair_suffix<C: FnMut() -> bool>(
     remaining: usize,
     is_cancelled: &mut C,
 ) -> Result<Option<Vec<u8>>, String> {
-    if bits.len() < 2 || bits[bits.len() - 2..] != [0, 0] {
+    if bits.len() < 2 || bits[bits.len() - 2] != 0 || bits[bits.len() - 1] != 0 {
         return Ok(None);
     }
 
