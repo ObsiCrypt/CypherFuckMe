@@ -109,3 +109,95 @@ fn empty_text_is_rejected_without_creating_output() {
     assert!(!directory.join("result.cypherfuckme").exists());
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn text_mode_uses_default_filename_when_output_is_a_directory() {
+    let directory = fixture_dir("text-default");
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "hello", "--output"])
+        .arg(&directory)
+        .output()
+        .expect("run CFM");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let digest = fs::read_to_string(directory.join("output.cypherfuckme"))
+        .expect("read default text output");
+    assert!(is_digest(&digest));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn file_mode_uses_source_filename_when_output_is_a_directory() {
+    let directory = fixture_dir("file-default");
+    let source = directory.join("source-image.bin");
+    let output_directory = directory.join("nested-output");
+    fs::create_dir_all(&output_directory).unwrap();
+    fs::write(&source, [0x00, 0xFF, 0x41, 0x80]).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("file")
+        .arg(&source)
+        .arg("--output")
+        .arg(&output_directory)
+        .output()
+        .expect("run CFM");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let digest = fs::read_to_string(output_directory.join("source-image.cypherfuckme"))
+        .expect("read default file output");
+    assert!(is_digest(&digest));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn text_mode_creates_missing_directory_for_trailing_separator_destination() {
+    let directory = fixture_dir("trailing-separator");
+    let output_directory = directory.join("new").join("nested");
+    let destination = format!("{}{}", output_directory.display(), std::path::MAIN_SEPARATOR);
+
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .args(["text", "hello", "--output", &destination])
+        .output()
+        .expect("run CFM");
+
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(is_digest(
+        &fs::read_to_string(output_directory.join("output.cypherfuckme"))
+            .expect("read nested default output")
+    ));
+    fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn zero_byte_file_is_rejected_without_creating_output() {
+    let directory = fixture_dir("empty-file");
+    let source = directory.join("empty.bin");
+    let output_path = directory.join("result.cypherfuckme");
+    fs::write(&source, []).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("file")
+        .arg(&source)
+        .arg("--output")
+        .arg(directory.join("result"))
+        .output()
+        .expect("run CFM");
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stdout)
+        .contains("Empty input is not allowed."));
+    assert!(!output_path.exists());
+    fs::remove_dir_all(directory).unwrap();
+}
