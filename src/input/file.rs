@@ -14,12 +14,31 @@ pub struct PreparedFile {
 }
 
 impl PreparedFile {
-    pub fn read_all(mut self) -> Result<Vec<u8>, String> {
+    pub fn read_all(self) -> Result<Vec<u8>, String> {
+        self.read_all_with_cancel(|| false)
+    }
+
+    pub fn read_all_with_cancel<C: FnMut() -> bool>(
+        mut self,
+        mut is_cancelled: C,
+    ) -> Result<Vec<u8>, String> {
         let mut bytes = Vec::new();
         bytes.push(self.first_byte);
-        self.file
-            .read_to_end(&mut bytes)
-            .map_err(|error| format!("Could not read input file '{}': {error}", self.path.display()))?;
+        let mut buffer = [0u8; 64 * 1024];
+
+        loop {
+            if is_cancelled() {
+                return Err("Operation cancelled by user.".to_owned());
+            }
+            let count = self.file.read(&mut buffer).map_err(|error| {
+                format!("Could not read input file '{}': {error}", self.path.display())
+            })?;
+            if count == 0 {
+                break;
+            }
+            bytes.extend_from_slice(&buffer[..count]);
+        }
+
         Ok(bytes)
     }
 }
@@ -91,6 +110,24 @@ mod tests {
         let _ = fs::remove_file(&path);
 
         assert_eq!(actual, [0x00, 0xFF, 0x41, 0x80]);
+    }
+
+    #[test]
+    fn prepared_file_read_supports_cooperative_cancellation() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock")
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!("cfm-cancel-read-{unique}.bin"));
+        fs::write(&path, [0x41, 0x42, 0x43]).expect("write fixture");
+
+        let error = prepare_file(&path)
+            .expect("prepare file")
+            .read_all_with_cancel(|| true)
+            .expect_err("cancelled read must stop");
+        let _ = fs::remove_file(&path);
+
+        assert_eq!(error, "Operation cancelled by user.");
     }
 
     #[test]
