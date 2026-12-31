@@ -410,8 +410,14 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
         "{}",
         terminal::colorize(&format!("Error: {error}\n"), terminal::Color::Error, false)
     );
-    println!("{}", terminal::colorize("[A] Retry", terminal::Color::Information, false));
-    println!("{}", terminal::colorize("[B] Exit", terminal::Color::Information, false));
+    println!(
+        "{}",
+        terminal::colorize("[A] Retry", terminal::Color::Information, false)
+    );
+    println!(
+        "{}",
+        terminal::colorize("[B] Exit", terminal::Color::Information, false)
+    );
 
     match prompt_choice("Choose an option: ", &['A', 'B']) {
         Ok('A') => true,
