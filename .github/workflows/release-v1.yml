@@ -1,34 +1,17 @@
 # Copyright (c) 2026 ObsiCrypt (Montassar ben Moussa ben Mouhamed Marzouki)
-name: V1 Release
+name: V1 Historical Release
 
 on:
   push:
     tags:
-      - "v*"
+      - "v0.1.0"
 
 permissions:
   contents: write
 
 jobs:
-  validate-tag:
-    name: Validate release tag
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Ensure tag matches Cargo package version
-        shell: bash
-        run: |
-          tag_version="${GITHUB_REF_NAME#v}"
-          package_version="$(awk -F '"' '/^version = / { print $2; exit }' Cargo.toml)"
-          if [[ "$tag_version" != "$package_version" ]]; then
-            echo "Tag version $tag_version does not match Cargo.toml version $package_version."
-            exit 1
-          fi
-
   build:
-    name: Build V1 release for ${{ matrix.os }}
-    needs: validate-tag
+    name: Build immutable V1 release for ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -41,7 +24,7 @@ jobs:
             artifact_name: cypherfuckme-windows-x86_64
             archive_name: cypherfuckme-windows-x86_64.zip
     steps:
-      - name: Check out repository
+      - name: Check out historical V1 tag
         uses: actions/checkout@v4
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
@@ -83,9 +66,8 @@ jobs:
             ${{ matrix.archive_name }}.sha256
           if-no-files-found: error
           retention-days: 7
-
   publish:
-    name: Publish GitHub Release
+    name: Preserve historical V1 release assets
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -99,10 +81,10 @@ jobs:
         run: |
           cd release-assets
           sha256sum --check *.sha256
-      - name: Publish release and attach packages
+      - name: Attach packages to the existing V1 release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          generate_release_notes: true
+          generate_release_notes: false
           fail_on_unmatched_files: true
           files: release-assets/*

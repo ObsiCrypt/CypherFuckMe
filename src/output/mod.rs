@@ -58,6 +58,25 @@ pub fn normalize_path(requested: &Path) -> io::Result<PathBuf> {
 /// Create missing parent directories, then atomically create the output file
 /// without ever replacing an existing file.
 pub fn write_digest(requested: &Path, digest: &str) -> Result<PathBuf, OutputError> {
+    write_digest_internal(requested, digest, false, None)
+}
+
+/// Write a V2 folder result and restore ownership to the invoking user when
+/// the operation was relaunched through sudo.
+pub fn write_digest_for_original_user(
+    requested: &Path,
+    digest: &str,
+    original_user_sid: Option<&str>,
+) -> Result<PathBuf, OutputError> {
+    write_digest_internal(requested, digest, true, original_user_sid)
+}
+
+fn write_digest_internal(
+    requested: &Path,
+    digest: &str,
+    restore_original_owner: bool,
+    original_user_sid: Option<&str>,
+) -> Result<PathBuf, OutputError> {
     if digest.len() != 64
         || !digest
             .bytes()
@@ -101,7 +120,7 @@ pub fn write_digest(requested: &Path, digest: &str) -> Result<PathBuf, OutputErr
     }
     drop(file);
 
-    if let Err(error) = apply_output_permissions(&path) {
+    if let Err(error) = apply_output_permissions(&path, restore_original_owner, original_user_sid) {
         let _ = fs::remove_file(&path);
         return Err(OutputError::Io(error));
     }
@@ -110,28 +129,55 @@ pub fn write_digest(requested: &Path, digest: &str) -> Result<PathBuf, OutputErr
 }
 
 /// Enforce the documented owner/other-user access policy after atomic creation.
-fn apply_output_permissions(path: &Path) -> io::Result<()> {
+fn apply_output_permissions(
+    path: &Path,
+    restore_original_owner: bool,
+    original_user_sid: Option<&str>,
+) -> io::Result<()> {
+    let _ = (restore_original_owner, original_user_sid);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(path, fs::Permissions::from_mode(0o644))?;
+
+        // V2 folder mode restores the original invoking user's ownership after
+        // sudo processing. V1 retains its frozen output behavior.
+        if restore_original_owner
+            && let (Some(uid), Some(gid)) =
+                (std::env::var_os("SUDO_UID"), std::env::var_os("SUDO_GID"))
+        {
+            let status = std::process::Command::new("chown")
+                .arg(format!(
+                    "{}:{}",
+                    uid.to_string_lossy(),
+                    gid.to_string_lossy()
+                ))
+                .arg(path)
+                .status()?;
+            if !status.success() {
+                return Err(io::Error::other(
+                    "Could not restore output ownership to the original user.",
+                ));
+            }
+        }
     }
 
     #[cfg(windows)]
     {
         use std::process::Command;
-        let identity = Command::new("whoami").output()?;
-        if !identity.status.success() {
-            return Err(io::Error::other(
-                "Could not determine the current Windows user.",
-            ));
-        }
-        let account = String::from_utf8_lossy(&identity.stdout).trim().to_owned();
-        if account.is_empty() {
-            return Err(io::Error::other(
-                "Could not determine the current Windows user.",
-            ));
-        }
+        let original_sid_from_environment = std::env::var("CFM_ORIGINAL_USER_SID").ok();
+        let original_sid = original_user_sid.or(original_sid_from_environment.as_deref());
+        let account = if original_sid.is_some() {
+            windows_output_principal(original_sid, "")?
+        } else {
+            let identity = Command::new("whoami").output()?;
+            if !identity.status.success() {
+                return Err(io::Error::other(
+                    "Could not determine the current Windows user.",
+                ));
+            }
+            windows_output_principal(None, &String::from_utf8_lossy(&identity.stdout))?
+        };
 
         // icacls is a Windows inbox utility. Disable inherited grants, give the
         // creating account read/write/delete, and grant Everyone read-only.
@@ -152,6 +198,29 @@ fn apply_output_permissions(path: &Path) -> io::Result<()> {
     }
 
     Ok(())
+}
+
+#[cfg(windows)]
+fn windows_output_principal(
+    original_sid: Option<&str>,
+    current_account: &str,
+) -> io::Result<String> {
+    if let Some(sid) = original_sid {
+        if sid.starts_with("S-1-") {
+            return Ok(format!("*{sid}"));
+        }
+        return Err(io::Error::other(
+            "The original Windows user SID is invalid.",
+        ));
+    }
+
+    let account = current_account.trim();
+    if account.is_empty() {
+        return Err(io::Error::other(
+            "Could not determine the current Windows user.",
+        ));
+    }
+    Ok(account.to_owned())
 }
 
 #[cfg(test)]
@@ -178,6 +247,20 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    fn windows_folder_output_acl_prefers_the_original_user_sid() {
+        assert_eq!(
+            windows_output_principal(Some("S-1-5-21-1000"), "BUILTIN\\Administrator").unwrap(),
+            "*S-1-5-21-1000"
+        );
+        assert_eq!(
+            windows_output_principal(None, "DOMAIN\\User").unwrap(),
+            "DOMAIN\\User"
+        );
+        assert!(windows_output_principal(Some("invalid"), "DOMAIN\\User").is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
     fn windows_acl_grants_creator_read_write_delete_and_everyone_read() {
         use std::process::Command;
 
@@ -187,8 +270,9 @@ mod tests {
             .as_nanos();
         let directory = std::env::temp_dir().join(format!("cfm-windows-acl-{unique}"));
         fs::create_dir_all(&directory).expect("create fixture directory");
-        let path = write_digest(&directory.join("acl-check"), &"a".repeat(64))
-            .expect("write output with Windows ACL");
+        let path =
+            write_digest_for_original_user(&directory.join("acl-check"), &"a".repeat(64), None)
+                .expect("write V2 output with Windows ACL");
 
         let identity = Command::new("whoami").output().expect("run whoami");
         assert!(identity.status.success());
@@ -206,6 +290,41 @@ mod tests {
             acl_text.contains("Everyone:(R)") || acl_text.contains("*S-1-1-0:(R)"),
             "{acl_text}"
         );
+
+        fs::remove_dir_all(directory).expect("remove fixture directory");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn v2_folder_output_is_owned_by_the_invoking_user_without_elevation() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+        if std::env::var_os("SUDO_UID").is_some() {
+            return;
+        }
+
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("system clock")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("cfm-v2-owner-{unique}"));
+        fs::create_dir_all(&directory).expect("create fixture directory");
+        let path =
+            write_digest_for_original_user(&directory.join("folder-result"), &"a".repeat(64), None)
+                .expect("write V2 folder result");
+
+        let identity = std::process::Command::new("id")
+            .arg("-u")
+            .output()
+            .expect("run id");
+        assert!(identity.status.success());
+        let expected_uid = String::from_utf8_lossy(&identity.stdout)
+            .trim()
+            .parse::<u32>()
+            .expect("parse current uid");
+        let metadata = fs::metadata(&path).expect("read output metadata");
+        assert_eq!(metadata.uid(), expected_uid);
+        assert_eq!(metadata.permissions().mode() & 0o777, 0o644);
 
         fs::remove_dir_all(directory).expect("remove fixture directory");
     }

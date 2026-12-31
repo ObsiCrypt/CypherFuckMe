@@ -4,6 +4,8 @@ Project: Cypher Fuck Me (CFM)
 -->
 # V2 Directory Specification
 
+**Implementation status:** folder aggregation, recursive tree behavior, permission preflight, Linux sudo relaunch/ownership restoration, global progress, and final output handling are implemented; automated CI passes on Ubuntu and Windows. The project owner accepted proceeding without the interactive Windows UAC acceptance/refusal run. That risk acceptance is not evidence of an executed interactive test; the procedure remains available for later validation.
+
 This document defines V2 folder behavior. Any behavior shared with V1 inherits the exact V1 contract unless this document explicitly defines a directory-specific rule.
 
 ## Command and input scope

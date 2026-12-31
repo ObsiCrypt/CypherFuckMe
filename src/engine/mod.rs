@@ -634,4 +634,133 @@ mod tests {
         .expect("pipeline should complete");
         assert_eq!(stages, vec![1, 2, 3, 4, 5, 6]);
     }
+
+    #[test]
+    fn v2_step_one_prints_deterministic_result_to_terminal() {
+        let folder_bytes = [0x41, 0x42];
+        let input_bits = bytes_to_bits(&folder_bytes);
+        let mut random = crate::random::test_support::ScriptedRandom::new([8]);
+        let output_bits = step_one(input_bits.clone(), &mut random, &mut || false)
+            .expect("Step One should complete");
+        let input_text = input_bits.iter().map(u8::to_string).collect::<String>();
+        let output_text = output_bits.iter().map(u8::to_string).collect::<String>();
+
+        println!("V2 STEP 1 — RUN REDUCTION");
+        println!("Input binary: {input_text}");
+        println!("Selected iteration count: 8");
+        println!("Step 1 result: {output_text}");
+
+        assert_eq!(input_text, "0100000101000010");
+        assert_eq!(output_text, "0101010");
+    }
+
+    #[test]
+    fn v2_step_two_prints_deterministic_result_to_terminal() {
+        let input_bits = [0, 1, 0, 1, 0, 1, 0];
+        let output_decimal = step_two(&input_bits);
+        let input_text = input_bits.iter().map(u8::to_string).collect::<String>();
+
+        println!("V2 STEP 2 — BINARY TO DECIMAL");
+        println!("Input bits: {input_text}");
+        println!("Step 2 result: {output_decimal}");
+
+        assert_eq!(input_text, "0101010");
+        assert_eq!(output_decimal, "42");
+    }
+    #[test]
+    fn v2_step_three_prints_deterministic_result_to_terminal() {
+        let folder_pipeline_input = "42";
+        let folder_pipeline_result = step_three(folder_pipeline_input);
+        let division_fixture = "123456";
+        let division_result = step_three(division_fixture);
+
+        println!("V2 STEP 3 — THREE-DIGIT GROUPS");
+        println!("Folder pipeline input: {folder_pipeline_input}");
+        println!("Folder pipeline result: {folder_pipeline_result}");
+        println!("Division fixture: {division_fixture}");
+        println!("Division result: {division_result}");
+
+        assert_eq!(folder_pipeline_result, "42");
+        assert_eq!(division_result, "30114");
+    }
+    #[test]
+    fn v2_step_four_prints_deterministic_result_to_terminal() {
+        let input_digits = "012";
+        let mut random = crate::random::test_support::ScriptedRandom::new([1, 2, 3]);
+        let output_digits =
+            step_four(input_digits, &mut random, &mut || false).expect("Step Four should complete");
+
+        println!("V2 STEP 4 — DIGIT REPLACEMENT");
+        println!("Input digits: {input_digits}");
+        println!("Replacement digits: {output_digits}");
+
+        assert_eq!(output_digits, "123");
+        assert!(
+            input_digits
+                .chars()
+                .zip(output_digits.chars())
+                .all(|(original, replacement)| original != replacement)
+        );
+    }
+    #[test]
+    fn v2_step_five_prints_deterministic_result_to_terminal() {
+        let input_digits = "123";
+        let mut random = crate::random::test_support::ScriptedRandom::new([2, 2, 2]);
+        let output_text =
+            step_five(input_digits, &mut random, &mut || false).expect("Step Five should complete");
+
+        println!("V2 STEP 5 — RANDOM DIGIT OPERATIONS");
+        println!("Input digits: {input_digits}");
+        println!("Selected operation: lowercase rank mapping");
+        println!("Step 5 result: {output_text}");
+
+        assert_eq!(output_text, "abc");
+    }
+    #[test]
+    fn v2_step_six_prints_blake3_digest_to_terminal() {
+        let step_five_output = "abc";
+        let digest = step_six(step_five_output, &mut || false).expect("Step Six should complete");
+
+        println!("V2 STEP 6 — BLAKE3-256");
+        println!("Step 5 input: {step_five_output}");
+        println!("Step 6 digest: {digest}");
+
+        assert_eq!(
+            digest,
+            "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+        );
+        assert_eq!(digest.len(), 64);
+        assert!(
+            digest
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+        );
+    }
+    #[test]
+    fn v2_folder_bytes_complete_the_full_six_stage_pipeline() {
+        let folder_bytes = [0x41, 0x42];
+        let mut random = crate::random::test_support::ScriptedRandom::new([8, 1, 3, 2, 2]);
+        let mut completed_stages = Vec::new();
+
+        let digest = transform_with_progress_and_cancel(
+            &folder_bytes,
+            &mut random,
+            |stage| completed_stages.push(stage),
+            || false,
+        )
+        .expect("V2 folder byte stream should complete all six stages");
+
+        println!("V2 FULL FOLDER PIPELINE");
+        println!("Input bytes (hex): {:02X?}", folder_bytes);
+        println!("Completed stages: {completed_stages:?}");
+        println!("Final BLAKE3-256 digest: {digest}");
+
+        assert_eq!(completed_stages, vec![1, 2, 3, 4, 5, 6]);
+        assert_eq!(digest.len(), 64);
+        assert!(
+            digest
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+        );
+    }
 }

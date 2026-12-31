@@ -1,0 +1,108 @@
+# Copyright (c) 2026 ObsiCrypt (Montassar ben Moussa ben Mouhamed Marzouki)
+name: V2 Release
+
+on:
+  push:
+    tags:
+      - "v0.2.*"
+
+permissions:
+  contents: write
+
+jobs:
+  validate-tag:
+    name: Validate V2 release tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Ensure tag matches Cargo package version
+        shell: bash
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version="$(awk -F '"' '/^version = / { print $2; exit }' Cargo.toml)"
+          if [[ "$tag_version" != "$package_version" ]]; then
+            echo "Tag version $tag_version does not match Cargo.toml version $package_version."
+            exit 1
+          fi
+
+  build:
+    name: Build V2 release for ${{ matrix.os }}
+    needs: validate-tag
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_name: cypherfuckme-linux-x86_64
+            archive_name: cypherfuckme-linux-x86_64.tar.gz
+          - os: windows-latest
+            artifact_name: cypherfuckme-windows-x86_64
+            archive_name: cypherfuckme-windows-x86_64.zip
+    steps:
+      - name: Check out tagged V2 source
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Compile all targets
+        run: cargo check --all-targets --locked
+      - name: Run all tests with development diagnostics
+        run: cargo test --all-targets --locked -- --nocapture
+      - name: Run Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Build optimized executable
+        run: cargo build --release --locked
+      - name: Package Linux release
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/cypherfuckme README.md LICENSE dist/
+          tar -czf "${{ matrix.archive_name }}" -C dist .
+          sha256sum "${{ matrix.archive_name }}" > "${{ matrix.archive_name }}.sha256"
+      - name: Package Windows release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/cypherfuckme.exe, README.md, LICENSE -Destination dist
+          Compress-Archive -Path dist/* -DestinationPath "${{ matrix.archive_name }}" -Force
+          $hash = (Get-FileHash "${{ matrix.archive_name }}" -Algorithm SHA256).Hash.ToLower()
+          "$hash  ${{ matrix.archive_name }}" | Set-Content "${{ matrix.archive_name }}.sha256" -NoNewline
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            ${{ matrix.archive_name }}
+            ${{ matrix.archive_name }}.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish V2 GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download platform packages
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Verify package checksums
+        shell: bash
+        run: |
+          cd release-assets
+          sha256sum --check *.sha256
+      - name: Publish release and attach packages
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release-assets/*

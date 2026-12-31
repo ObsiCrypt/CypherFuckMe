@@ -27,7 +27,7 @@ cypherfuckme file "C:\path\image.png" --output "C:\results\image.cypherfuckme"
 - The user explicitly chooses text or file. V1 does not auto-detect input type.
 - The --output argument is required in both V1 modes. It may identify an output file path or an existing output directory. A trailing path separator marks a directory destination that does not yet exist. Directory destinations use `output.cypherfuckme` for text input and the source filename (with its extension replaced) for file input.
 
-## V2 folder command (frozen; not part of current implementation scope)
+## V2 folder command (implemented)
 
 ~~~powershell
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
@@ -37,12 +37,12 @@ cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 - --output is optional for folder mode.
 - If omitted, create the output in the process Current Working Directory and use the input directory's name with the .cypherfuckme extension.
 - The entire eligible directory tree becomes one byte stream and one output file.
+- Folder mode is part of the unified current V2 CLI; users do not install or invoke V1 separately.
 
 ## Help and version
 
-- `cypherfuckme --help` and `cypherfuckme -h` display V1 usage and exit 0.
+- `cypherfuckme --help` and `cypherfuckme -h` display the unified text, file, and folder usage and exit 0.
 - `cypherfuckme --version` and `cypherfuckme -V` display the package version and exit 0.
-- V1 help lists only the supported text and file commands. The experimental V2 folder command is intentionally omitted while V2 is frozen.
 
 ## Output naming
 
@@ -79,6 +79,15 @@ Choose an option:
 - Never provide an Overwrite option.
 - The extension remains .cypherfuckme in every branch.
 - V2 uses the same interactive collision policy as V1.
+
+## Folder privilege preflight
+
+- Check input-tree readability and output-parent writability before reading the tree.
+- If elevation is required, explicitly request Administrator privileges on Windows or Root via sudo on Linux.
+- Never elevate silently.
+- If elevation is refused or fails, exit immediately with code 1; do not offer Retry and do not continue with partial access.
+- Keep the elevated process alive until the operation exits.
+- The final folder result must be accessible to the original invoking user without elevation. V1 text/file behavior remains unchanged.
 
 ## Interactive input rules
 
@@ -140,7 +149,10 @@ Use the V1 progress-bar behavior for all modes, including V2 folder mode:
 - The bar remains at 0% while input bytes are materialized; no separate I/O percentage weight is assigned.
 - Each of the six algorithm stages advances the bar by approximately one sixth; Step Six completes at 99.99%.
 - Output writing and permission application occur at 99.99%; only a successful completed output advances the bar to 100%.
-- V2's global-bar behavior is frozen and is not part of current V1 work.
+- V2 starts the same global bar after output collision resolution. It covers permission preflight, recursive traversal, cancellable file reads and aggregation, all six algorithm stages, and final output writing. The bar remains at 0% during permission preflight and folder materialization.
+- Empty effective folder input is detected before progress and rejected without a bar or output.
+- A folder collision Skip is resolved before progress and displays no progress bar.
+- If permission preflight requires elevation, clear the parent process bar before requesting UAC/sudo; the elevated child starts its own lifecycle at 0% after resolving the output collision.
 
 ## Success
 

@@ -4,6 +4,7 @@ mod cli;
 mod engine;
 mod input;
 mod output;
+mod privilege;
 mod progress;
 mod random;
 mod terminal;
@@ -26,7 +27,7 @@ enum DestinationDecision {
 enum PreparedInput {
     Text(String),
     File(input::file::PreparedFile),
-    Bytes(Vec<u8>),
+    Folder { root: PathBuf, output: PathBuf },
 }
 
 impl PreparedInput {
@@ -37,7 +38,9 @@ impl PreparedInput {
         match self {
             Self::Text(value) => input::text::prepare_text(&value),
             Self::File(file) => file.read_all_with_cancel(is_cancelled),
-            Self::Bytes(bytes) => Ok(bytes),
+            Self::Folder { root, output } => {
+                input::directory::read_directory_with_cancel(&root, &output, is_cancelled)
+            }
         }
     }
 }
@@ -57,7 +60,18 @@ fn main() -> ExitCode {
         return ExitCode::from(1);
     }
 
-    let command = match cli::parse_args(std::env::args_os().skip(1)) {
+    let mut original_args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let original_user_sid = match privilege::extract_original_user_sid(&mut original_args) {
+        Ok(sid) => sid,
+        Err(error) => {
+            eprintln!(
+                "{}",
+                terminal::colorize(&error, terminal::Color::Error, true)
+            );
+            return ExitCode::from(1);
+        }
+    };
+    let command = match cli::parse_args(original_args.clone()) {
         Ok(command) => command,
         Err(error) => {
             eprintln!(
@@ -85,7 +99,7 @@ fn main() -> ExitCode {
             return cancelled_exit();
         }
 
-        let (prepared_input, requested_output) = match prepare_command(&command) {
+        let (mut prepared_input, requested_output) = match prepare_command(&command) {
             Ok(prepared) => prepared,
             Err(error) => {
                 if is_cancelled() || error == "Operation cancelled by user." {
@@ -98,7 +112,8 @@ fn main() -> ExitCode {
             }
         };
 
-        let destination = match resolve_destination(&requested_output) {
+        let is_folder = matches!(&prepared_input, PreparedInput::Folder { .. });
+        let destination = match resolve_destination(&requested_output, !is_folder) {
             Ok(DestinationDecision::Ready(path)) => path,
             Ok(DestinationDecision::Skipped) => {
                 println!(
@@ -118,6 +133,17 @@ fn main() -> ExitCode {
             }
         };
 
+        if let PreparedInput::Folder { root, output } = &mut prepared_input {
+            if let Err(error) = input::directory::validate_nonempty_directory(root, &destination) {
+                let message = format!("Invalid folder input: {error}");
+                if !retry_or_exit(&message, attempt) {
+                    return ExitCode::from(1);
+                }
+                continue;
+            }
+            *output = destination.clone();
+        }
+
         if is_cancelled() {
             return cancelled_exit();
         }
@@ -131,6 +157,27 @@ fn main() -> ExitCode {
             continue;
         }
 
+        if let PreparedInput::Folder { root, output } = &prepared_input {
+            match privilege::ensure_elevated_if_needed(root, output, &original_args, || {
+                let _ = bar.clear();
+            }) {
+                Ok(Some(exit_code)) => {
+                    let _ = bar.clear();
+                    return ExitCode::from(exit_code);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    let _ = bar.clear();
+                    eprintln!(
+                        "{}",
+                        terminal::colorize(&error, terminal::Color::Error, true)
+                    );
+                    return ExitCode::from(1);
+                }
+            }
+        }
+
+        let restore_original_owner = matches!(&prepared_input, PreparedInput::Folder { .. });
         let bytes = match prepared_input.read_all(is_cancelled) {
             Ok(bytes) => bytes,
             Err(error) => {
@@ -192,7 +239,13 @@ fn main() -> ExitCode {
             return cancelled_exit();
         }
 
-        match write_digest_with_collision(&destination, &digest, &mut bar) {
+        match write_digest_with_collision(
+            &destination,
+            &digest,
+            &mut bar,
+            restore_original_owner,
+            original_user_sid.as_deref(),
+        ) {
             Ok(Some(path)) => {
                 if let Err(error) = bar.finish() {
                     eprintln!(
@@ -251,15 +304,22 @@ fn write_digest_with_collision(
     initial_destination: &Path,
     digest: &str,
     bar: &mut progress::ProgressBar,
+    restore_original_owner: bool,
+    original_user_sid: Option<&str>,
 ) -> Result<Option<PathBuf>, String> {
     let mut destination = initial_destination.to_path_buf();
     loop {
-        match output::write_digest(&destination, digest) {
+        let write_result = if restore_original_owner {
+            output::write_digest_for_original_user(&destination, digest, original_user_sid)
+        } else {
+            output::write_digest(&destination, digest)
+        };
+        match write_result {
             Ok(path) => return Ok(Some(path)),
             Err(output::OutputError::AlreadyExists(_)) => {
                 bar.clear()
                     .map_err(|error| format!("Unable to update progress: {error}"))?;
-                match resolve_destination(&destination)? {
+                match resolve_destination(&destination, !restore_original_owner)? {
                     DestinationDecision::Ready(next) => {
                         destination = next;
                         *bar = progress::ProgressBar::new();
@@ -315,8 +375,14 @@ fn prepare_command(command: &cli::Command) -> Result<(PreparedInput, PathBuf), S
             };
             let normalized_output = output::normalize_path(&default_output)
                 .map_err(|error| format!("Invalid output path: {error}"))?;
-            let bytes = input::directory::read_directory(path, &normalized_output)?;
-            Ok((PreparedInput::Bytes(bytes), normalized_output))
+            input::directory::validate_directory_root(path)?;
+            Ok((
+                PreparedInput::Folder {
+                    root: path.clone(),
+                    output: normalized_output.clone(),
+                },
+                normalized_output,
+            ))
         }
     }
 }
@@ -341,11 +407,14 @@ fn resolve_v1_output(requested: &Path, default_filename: &Path) -> PathBuf {
     }
 }
 
-fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> {
+fn resolve_destination(
+    requested: &Path,
+    create_parent: bool,
+) -> Result<DestinationDecision, String> {
     let mut destination = output::normalize_path(requested)
         .map_err(|error| format!("Invalid output path: {error}"))?;
 
-    if let Some(parent) = destination.parent() {
+    if create_parent && let Some(parent) = destination.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|error| format!("Unable to create output directory: {error}"))?;
     }

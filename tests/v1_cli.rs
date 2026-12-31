@@ -459,7 +459,7 @@ fn missing_input_can_be_retried_after_the_source_becomes_available() {
 }
 
 #[test]
-fn help_flag_displays_v1_usage_and_exits_successfully() {
+fn help_flag_displays_unified_v2_usage_and_exits_successfully() {
     let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
         .arg("--help")
         .output()
@@ -469,8 +469,8 @@ fn help_flag_displays_v1_usage_and_exits_successfully() {
     let help = String::from_utf8_lossy(&output.stdout);
     assert!(help.contains("cypherfuckme text"));
     assert!(help.contains("cypherfuckme file"));
-    assert!(help.contains("--output"));
-    assert!(!help.contains("cypherfuckme folder"));
+    assert!(help.contains("cypherfuckme folder"));
+    assert!(help.contains("[--output <path>]"));
 }
 
 #[test]

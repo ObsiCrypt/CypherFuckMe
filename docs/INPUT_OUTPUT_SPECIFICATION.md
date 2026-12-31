@@ -53,7 +53,7 @@ No output file is created and no progress bar starts for empty effective input.
 - V1 text default filename: output.cypherfuckme.
 - V1 file default filename: source filename with its extension replaced by .cypherfuckme.
 - If --output identifies a file path rather than a directory, that requested filename is used and its extension is forced to .cypherfuckme.
-- V2 folder default filename and directory behavior are frozen and outside the current V1 completion scope.
+- V2 folder mode accepts an optional `--output`. If omitted, the output basename is the selected input directory name and the destination is the process Current Working Directory.
 
 ## Collision policy
 
@@ -76,7 +76,11 @@ For V1, output is created by the invoking process identity and does not require 
 - Windows: use the Windows inbox whoami and icacls utilities to grant the creating account read/write/delete and Everyone read-only access.
 - Opening and reading the output must not require administrator/root privileges.
 
-V2 must preserve the original invoking user's ownership when its permission preflight launches or retains an elevated process. Original-user ownership restoration remains a V2 implementation requirement and is not claimed as complete.
+V2 folder mode preserves the original invoking user's ownership after elevation:
+- Linux: sudo supplies SUDO_UID and SUDO_GID; after creating the result as Root, CFM restores those numeric owner/group IDs and keeps mode 0644.
+- Windows: CFM captures the original invoking user's SID before UAC and passes it to the elevated child. The output ACL grants that original SID read/write/delete and Everyone read-only access, even if UAC is completed using a different administrator account. If the process was already elevated without a relaunch, whoami identifies the current account.
+- The V2 folder output helper is separate from the frozen V1 write path.
+- Automated Linux CI exercises sudo relaunch and UID/GID restoration. Windows CI validates ACL application, original-user SID forwarding, and UAC argument-quoting helpers. The project owner accepted proceeding without an interactive UAC acceptance/refusal run; the documented procedure remains available for later validation.
 
 ## Source preservation
 
