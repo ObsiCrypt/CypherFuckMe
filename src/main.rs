@@ -52,7 +52,7 @@ fn main() -> ExitCode {
                 if is_cancelled() {
                     return cancelled_exit();
                 }
-                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error, attempt) {
                     return ExitCode::from(1);
                 }
                 continue;
@@ -77,7 +77,7 @@ fn main() -> ExitCode {
                 if is_cancelled() {
                     return cancelled_exit();
                 }
-                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error, attempt) {
                     return ExitCode::from(1);
                 }
                 continue;
@@ -91,7 +91,7 @@ fn main() -> ExitCode {
         let mut bar = progress::ProgressBar::new();
         if let Err(error) = bar.set(0.0) {
             let message = format!("Unable to render progress: {error}");
-            if attempt == MAX_ATTEMPTS || !retry_or_exit(&message) {
+            if attempt == MAX_ATTEMPTS || !retry_or_exit(&message, attempt) {
                 return ExitCode::from(1);
             }
             continue;
@@ -116,7 +116,7 @@ fn main() -> ExitCode {
                 if is_cancelled() || error == "Operation cancelled by user." {
                     return cancelled_exit();
                 }
-                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&error, attempt) {
                     return ExitCode::from(1);
                 }
                 continue;
@@ -125,7 +125,7 @@ fn main() -> ExitCode {
 
         if let Some(error) = progress_error {
             let _ = bar.clear();
-            if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+            if attempt == MAX_ATTEMPTS || !retry_or_exit(&error, attempt) {
                 return ExitCode::from(1);
             }
             continue;
@@ -159,7 +159,7 @@ fn main() -> ExitCode {
                 if is_cancelled() {
                     return cancelled_exit();
                 }
-                if attempt == MAX_ATTEMPTS || !retry_or_exit(&message) {
+                if attempt == MAX_ATTEMPTS || !retry_or_exit(&message, attempt) {
                     return ExitCode::from(1);
                 }
             }
@@ -266,7 +266,12 @@ fn fast_rename(existing: &Path) -> PathBuf {
     unreachable!("u64 suffix space exhausted")
 }
 
-fn retry_or_exit(error: &str) -> bool {
+fn retry_or_exit(error: &str, attempt: usize) -> bool {
+    if attempt >= MAX_ATTEMPTS {
+        println!("Operation failed.\n\nError: {error}");
+        return false;
+    }
+
     println!("Operation failed.\n");
     println!("Error: {error}\n");
     println!("[A] Retry");
