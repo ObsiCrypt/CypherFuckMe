@@ -66,13 +66,15 @@ The same policy applies to the single aggregate V2 output file.
 
 ## Output permissions
 
-The output file is owned by the original user who launched CFM, not by the elevated root/administrator identity used internally.
+For V1, output is created by the invoking process identity and does not require elevation.
 
 - Owner: read, write, and delete control.
 - Other users: read-only.
-- Linux: set ownership and file permissions so the invoking user owns the output and can read/write it; other users receive read permission only. Deletion is governed by containing-directory permissions, so file mode alone must not be represented as controlling deletion.
-- Windows: the invoking user owns the file and receives read/write/delete permissions; other users receive read-only permissions.
+- Linux: set file mode to 0644 after creation. The process user owns the file. Deletion is governed by containing-directory permissions, so file mode alone must not be represented as controlling deletion.
+- Windows: use the Windows inbox whoami and icacls utilities to grant the creating account read/write/delete and Everyone read-only access.
 - Opening and reading the output must not require administrator/root privileges.
+
+V2 must preserve the original invoking user's ownership when its permission preflight launches or retains an elevated process. Original-user ownership restoration remains a V2 implementation requirement and is not claimed as complete.
 
 ## Source preservation
 
