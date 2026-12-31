@@ -235,7 +235,7 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
     match command {
         cli::Command::Text { value, output } => {
             let bytes = input::text::prepare_text(value)?;
-            let destination = resolve_v1_output(output, "output.cypherfuckme");
+            let destination = resolve_v1_output(output, Path::new("output.cypherfuckme"));
             Ok((bytes, destination))
         }
         cli::Command::File {
@@ -248,7 +248,7 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
             })?;
             let mut default_name = PathBuf::from(filename);
             default_name.set_extension(output::OUTPUT_EXTENSION);
-            let destination = resolve_v1_output(output, &default_name.to_string_lossy());
+            let destination = resolve_v1_output(output, &default_name);
             Ok((bytes, destination))
         }
         cli::Command::Folder {
@@ -273,7 +273,7 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
     }
 }
 
-fn resolve_v1_output(requested: &Path, default_filename: &str) -> PathBuf {
+fn resolve_v1_output(requested: &Path, default_filename: &Path) -> PathBuf {
     let is_directory = requested.is_dir() || {
         let raw = requested.as_os_str().to_string_lossy();
         #[cfg(windows)]
