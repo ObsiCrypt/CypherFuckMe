@@ -88,12 +88,21 @@ Accepted decisions form the current contract. V2 inherits V1 behavior for shared
 - The final output ownership decision (CFM-067 and CFM-068) means the original invoking user owns the output; it is not left owned by root merely because elevation was used.
 - V1 decisions automatically apply to V2 for shared behavior unless a V2-specific decision explicitly states otherwise.
 
-## Implementation details not yet selected
+## Implementation details and remaining technical work
 
-These are implementation choices, not open user-facing behavior:
-- Exact rand crate version and API.
-- Exact CLI parser crate.
-- Safe atomic output-write mechanism and cleanup of temporary artifacts.
-- Platform-specific privilege-elevation implementation.
-- Platform-specific ACL/ownership APIs needed to realize the accepted output permissions.
-- Exact internal progress-weight calculation for I/O stages while preserving the approved V1 progress behavior.
+Resolved in the current implementation:
+- RNG: rand 0.9; production sampling uses rand::rng().random_range(low..=high).
+- CLI parsing: implemented with the Rust standard library; no external parser crate is required.
+- Collision-safe output creation: OpenOptions::create_new(true) prevents replacement of an existing file. A failed partial write is removed.
+- Unix output permissions: explicitly set to 0644 after creation.
+- Windows output permissions: the Windows inbox whoami and icacls utilities identify the creating account and apply read/write/delete access for that account plus read-only access for Everyone.
+- Terminal colors: emitted only when the selected output stream is a terminal and ANSI support is available; NO_COLOR and TERM=dumb force plain text.
+- Dependency resolution: Cargo.lock is committed and CI uses --locked.
+
+Remaining V2-specific work:
+- Privilege preflight and elevation behavior.
+- Restoring output ownership to the original invoking user when an elevated process is used.
+- Full directory-operation progress accounting, including traversal and aggregation.
+
+Remaining progress detail:
+- The exact internal weighting of input preparation/read and output writing relative to the six algorithm stages remains unresolved. The current V1 renderer reports the six algorithm-stage completions and reaches 100% after output writing.
