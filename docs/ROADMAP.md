@@ -7,7 +7,7 @@ Project: Cypher Fuck Me (CFM)
 | Milestone | Scope | Status |
 |---|---|---|
 | Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
-| Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Documentation baseline recorded |
+| Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Completed |
 | Phase 3 | Rust foundation, V1 CLI/input, randomness, transformation pipeline, output safety, and cross-platform CI | Completed |
 | Phase 4 | V1 deterministic pipeline validation and hardening | In progress |
 | Phase 5 | V1 end-to-end tests and platform acceptance | In progress |
