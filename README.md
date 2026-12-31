@@ -144,7 +144,7 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 ~~~
 
-The release executable is produced under `target/release/` (`cypherfuckme.exe` on Windows). GitHub Actions runs the same validation gates on Ubuntu and Windows.
+The release executable is produced under `target/release/` (`cypherfuckme.exe` on Windows). GitHub Actions runs the same validation gates on Ubuntu and Windows, then smoke-tests each platform archive and its SHA-256 checksum.
 
 ## Documentation
 
