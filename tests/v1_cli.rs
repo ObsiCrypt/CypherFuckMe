@@ -352,8 +352,7 @@ fn collision_custom_name_accepts_a_new_filename() {
     assert!(output.status.success());
     assert_eq!(fs::read_to_string(&existing).unwrap(), "preserve-me");
     assert!(is_digest(
-        &fs::read_to_string(directory.join("renamed.cypherfuckme"))
-            .expect("read custom output")
+        &fs::read_to_string(directory.join("renamed.cypherfuckme")).expect("read custom output")
     ));
     fs::remove_dir_all(directory).unwrap();
 }
