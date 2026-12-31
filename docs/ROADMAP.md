@@ -11,7 +11,7 @@ Project: Cypher Fuck Me (CFM)
 | Phase 3 | Rust foundation, V1 CLI/input, randomness, transformation pipeline, output safety, and cross-platform CI | Completed |
 | Phase 4 | V1 deterministic pipeline validation and hardening | In progress |
 | Phase 5 | V1 end-to-end tests and platform acceptance | In progress |
-| Phase 6 | V1 release | Blocked on Phase 4 and Phase 5 acceptance |
+| Phase 6 | V1 release | Cross-platform release workflow prepared; publication waits for V1 acceptance and a matching version tag |
 | Phase 7 | V2 recursive directory support | Frozen until V1 is complete, validated, and released |
 
 ## Phase 3 completed work
