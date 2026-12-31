@@ -9,9 +9,9 @@ Project: Cypher Fuck Me (CFM)
 | Phase 1 | Project contract, initial documentation, MIT license, copyright and contribution guidance | Completed |
 | Phase 2 | Close V1 decisions, define V2 directory contract, align documentation | Completed |
 | Phase 3 | Rust foundation, V1 CLI/input, randomness, transformation pipeline, output safety, and cross-platform CI | Completed |
-| Phase 4 | V1 deterministic pipeline validation and hardening | In progress |
-| Phase 5 | V1 end-to-end tests and platform acceptance | In progress |
-| Phase 6 | V1 release | Cross-platform release workflow prepared; publication waits for V1 acceptance and a matching version tag |
+| Phase 4 | V1 deterministic pipeline validation and hardening | Completed |
+| Phase 5 | V1 end-to-end tests and platform acceptance | Completed |
+| Phase 6 | V1 release | Release automation prepared; public publication waits for matching tag v0.1.0 |
 | Phase 7 | V2 recursive directory support | Frozen until V1 is complete, validated, and released |
 
 ## Phase 3 completed work
@@ -38,27 +38,27 @@ Project: Cypher Fuck Me (CFM)
 
 **Completed.** No Phase 3 acceptance items remain.
 
-## Phase 4 — V1 only
+## Phase 4 — V1 completed
 
-- Validate Steps One through Six against the normative specification with deterministic vectors, boundary cases, and property checks.
-- Verify Step One cycle optimization preserves the exact result for all iteration counts.
-- Test Step Five mappings and hexadecimal boundaries, including maximum sums.
-- Verify exact BLAKE3-256 vectors and UTF-8 input bytes.
-- Review large-input complexity and cancellation behavior.
+- All six transformation stages have deterministic vectors and boundary coverage.
+- Step One alternating-cycle and zero-pair suffix fast-forwards are exhaustively compared with naive repeated passes for short streams.
+- Step Five mappings and hexadecimal boundaries, including maximum sums, are tested.
+- BLAKE3-256 known vectors and exact UTF-8 hash input are verified.
+- Large-input complexity and cooperative cancellation are covered.
 
-## Phase 5 remaining acceptance criteria
+## Phase 5 — V1 completed acceptance
 
-- Expand deterministic vectors and boundary/property tests for every stage.
-- Add broader integration coverage for retry, cancellation, output naming, every collision branch, and large inputs.
-- Test existing-directory and trailing-separator output destinations with V1 default filenames.
-- Verify paths containing spaces and non-ASCII characters on both platforms.
-- Verify input files remain unchanged for all supported file types.
-- Complete V1 platform acceptance, including output permission semantics and terminal behavior.
-- Ensure README and specifications match the final validated behavior.
+- Ubuntu: 53 unit tests and 23 integration tests passed.
+- Windows: 53 unit tests and 22 integration tests passed; the Unix-only SIGINT integration test is not run on Windows.
+- Text and binary file modes, source preservation, empty inputs, Unicode/space paths, relative paths, default output names, nested directories, all collision branches, collision races, retry limits, progress restart/completion, Ctrl+C, help/version, and large inputs are covered.
+- Unix 0644 permissions and Windows creator/Everyone ACL policy are tested.
+- Formatting, compilation, all tests, Clippy with warnings denied, and optimized release builds passed on both platforms.
+- Linux and Windows release archive packaging and SHA-256 checksum smoke tests passed.
+- README, CLI, I/O, testing, and technical-decision documentation match the accepted V1 behavior.
 
 ## Release gates
 
-V1 must not be considered complete until:
+V1 implementation and platform acceptance are complete. Public release publication remains a separate tag-triggered action. The completed gates are:
 - All output-affecting decisions are reflected in implementation and tests.
 - Each stage has deterministic test vectors.
 - RNG bounded sampling is tested.
@@ -70,4 +70,4 @@ V1 must not be considered complete until:
 
 ## V2 freeze
 
-V2 is intentionally frozen. Do not extend the folder command, traversal, permissions, or V2 tests while V1 remains incomplete. Resume V2 only after V1 has passed all Phase 4 and Phase 5 gates and the V1 release is complete.
+V2 is intentionally frozen. Do not extend the folder command, traversal, permissions, or V2 tests while V1 remains incomplete. Resume V2 only after the V1 public release has been published.
