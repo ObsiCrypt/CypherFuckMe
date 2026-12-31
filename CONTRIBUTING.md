@@ -8,32 +8,56 @@ Thank you for your interest in Cypher Fuck Me (CFM).
 
 ## Current project status
 
-CFM is in its documentation and specification phase. The Rust implementation has not started.
+CFM is implementing and validating **V1**. V1 accepts direct text or one arbitrary file and applies the six-stage lossy transformation pipeline. V2 directory processing is frozen until V1 is fully validated and released.
 
 ## Before proposing changes
 
 1. Read the [README](README.md).
 2. Read the [algorithm specification](docs/ALGORITHM_SPECIFICATION.md).
-3. Check [technical decisions](docs/TECHNICAL_DECISIONS.md) for open or provisional items.
-4. Keep documentation and test expectations aligned with the agreed algorithm.
+3. Read the [CLI specification](docs/CLI_SPECIFICATION.md) and [input/output specification](docs/INPUT_OUTPUT_SPECIFICATION.md).
+4. Check [technical decisions](docs/TECHNICAL_DECISIONS.md) for accepted behavior.
+5. Keep implementation, documentation, and deterministic test vectors aligned.
 
 ## Rules for algorithm changes
 
-- Do not silently alter any transformation step.
+- Do not silently alter any transformation step or random range.
 - Explain the reason and expected output impact.
-- Update the algorithm specification and decision register.
-- Add or update test vectors when implementation begins.
-- Clearly identify behavior that is still undecided.
+- Update the algorithm specification, technical decisions, README, and tests together.
+- Preserve the intentional lossiness: CFM is not encryption and does not support recovery of original input.
+- Use the approved Rust `rand` crate for production randomness; do not introduce a custom PRNG for V1.
+- Use deterministic injected random values for algorithm tests.
 
-## Code contributions (future)
+## V1 code contributions
 
-When code is introduced:
-- Use Rust and keep modules focused.
-- Preserve the stage boundaries described in the architecture.
-- Add tests for new behavior and edge cases.
-- Do not add dependencies without documenting why they are needed.
-- Do not claim the tool is encryption or that its custom random generator is cryptographically secure without an appropriate review.
-- Include the project copyright notice in new source and coding files, using the repository's agreed copyright holder string.
+- Use Rust 2024 edition and keep modules focused.
+- Preserve the six algorithm stage boundaries.
+- Preserve raw-byte file handling and never modify source files.
+- Preserve collision safety: never overwrite existing output files.
+- Keep retry behavior to a maximum of two complete attempts.
+- Keep Ctrl+C cancellation responsive and do not offer retry for cancellation.
+- Keep terminal prompts and messages English-only.
+- Add tests for new behavior, error paths, platform-specific behavior, and edge cases.
+- Do not add dependencies without documenting why they are required.
+- Do not begin or extend V2 implementation until V1 release acceptance is complete.
+
+## Required local validation
+
+Run before submitting V1 changes:
+
+~~~bash
+cargo fmt --all -- --check
+cargo check --all-targets --locked
+cargo test --all-targets --locked
+cargo clippy --all-targets --locked -- -D warnings
+~~~
+
+Changes are validated by GitHub Actions on Ubuntu and Windows. All matrix jobs must pass.
+
+## Copyright notice
+
+Include the following copyright notice in new source and documentation files:
+
+`Copyright (c) 2026 ObsiCrypt (Montassar ben Moussa ben Mouhamed Marzouki)`
 
 ## License
 
