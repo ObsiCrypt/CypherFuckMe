@@ -679,3 +679,76 @@ fn output_directory_creation_failure_reports_error_and_stops() {
     assert!(!stdout.contains('%'));
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn collision_created_after_preflight_is_detected_before_overwrite() {
+    use std::io::Read;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let directory = fixture_dir("collision-race");
+    let source = directory.join("large-source.bin");
+    let requested = directory.join("result");
+    let existing = directory.join("result.cypherfuckme");
+    fs::write(&source, vec![0x55; 2 * 1024 * 1024]).unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("file")
+        .arg(&source)
+        .arg("--output")
+        .arg(&requested)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start CFM");
+
+    let mut stdout = child.stdout.take().expect("capture stdout");
+    let (sender, receiver) = mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        let mut byte = [0u8; 1];
+        while stdout.read(&mut byte).unwrap_or(0) == 1 {
+            if sender.send(byte[0]).is_err() {
+                break;
+            }
+        }
+    });
+
+    let mut captured = String::new();
+    loop {
+        let byte = receiver
+            .recv_timeout(Duration::from_secs(10))
+            .expect("CFM should start progress before reading the full file");
+        captured.push(char::from(byte));
+        if captured.contains("0.00%") {
+            break;
+        }
+    }
+
+    fs::write(&existing, "created-during-processing").unwrap();
+    loop {
+        let byte = receiver
+            .recv_timeout(Duration::from_secs(30))
+            .expect("CFM should detect the output collision");
+        captured.push(char::from(byte));
+        if captured.ends_with("Choose an option: ") {
+            break;
+        }
+    }
+
+    child.stdin.take().unwrap().write_all(b"B\n").unwrap();
+    let status = child.wait().expect("wait for CFM");
+    reader.join().expect("stdout reader should finish");
+    while let Ok(byte) = receiver.try_recv() {
+        captured.push(char::from(byte));
+    }
+
+    assert!(status.success(), "CFM output: {captured}");
+    assert!(captured.contains("Output file already exists."));
+    assert!(captured.contains("Operation skipped."));
+    assert_eq!(
+        fs::read_to_string(&existing).unwrap(),
+        "created-during-processing"
+    );
+    fs::remove_dir_all(directory).unwrap();
+}
