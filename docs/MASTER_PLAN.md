@@ -14,29 +14,30 @@ Project: Cypher Fuck Me (CFM)
 
 ## Phase 2 — Decision closure and specification alignment
 
-**Status: documented decision baseline completed; implementation has not started.**
+**Status: documentation baseline recorded.**
 
-Phase 2 records the user's decisions for the complete V1 behavior and the V2 directory-specific behavior. The README and normative specifications are aligned with the decision register.
-
-Deliverables:
-- Final V1 algorithm and random-engine contract.
-- V1 CLI, path, collision, retry, cancellation, terminal, and progress behavior.
-- V2 recursive traversal and symbolic-link rules.
-- V2 one-directory-to-one-output aggregation contract.
-- V2 permission elevation and output ownership/access policy.
-- Updated architecture, test strategy, roadmap, and project tree.
-
-No source implementation, build, executable test run, dependency installation, or system modification is included in Phase 2.
+The user's decisions for V1 and V2-specific behavior are captured in the decision register and normative specifications.
 
 ## Phase 3 — Rust foundation
 
-Only after implementation is explicitly authorized:
-- Establish the Cargo project and module boundaries.
-- Add CLI argument parsing and input validation.
-- Implement byte-oriented input acquisition.
-- Integrate the approved rand crate and deterministic test injection.
-- Integrate BLAKE3.
-- Implement safe output creation, permissions, and progress reporting.
+**Status: started; initial Cargo and module scaffolding committed.**
+
+Completed in the initial Phase 3 step:
+- Created the Cargo package manifest.
+- Declared `rand` and `blake3` dependencies.
+- Created the initial Rust source/module structure for CLI, input, engine, randomness, progress, and output.
+- Added build-artifact ignores.
+
+Remaining Phase 3 work:
+- Implement CLI argument parsing and input validation.
+- Implement UTF-8 text preparation and raw-byte file acquisition.
+- Integrate bounded random sampling and deterministic test injection.
+- Integrate BLAKE3 hashing.
+- Implement safe output creation, extension normalization, collision handling, and permissions.
+- Implement terminal progress reporting.
+- Build and run checks once a suitable Rust toolchain/runtime is available and execution is authorized.
+
+The current source scaffold is not a functioning CFM application. Do not describe Phase 3 as complete.
 
 ## Phase 4 — Pipeline implementation
 
@@ -62,9 +63,9 @@ Implement Steps One through Six as isolated, testable components. Preserve the e
 Implement the separately specified V2 contract:
 - One directory input per operation.
 - Recursive traversal in filesystem order.
-- Hidden-file inclusion, empty-directory and empty-file handling.
+- Hidden-file inclusion, empty-file handling.
 - Internal symbolic-link traversal with canonical boundary checks and loop detection.
-- Raw-byte concatenation into one aggregate stream.
+- Raw-byte concatenation into one output stream.
 - One final .cypherfuckme output file.
 - Permission preflight, elevation, output access policy, and directory error handling.
 - Full-operation retry and one global progress bar.
