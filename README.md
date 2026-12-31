@@ -6,7 +6,7 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 3 is in progress. V1 command parsing, input preparation, the six-stage transformation pipeline, and BLAKE3 digest generation are implemented in source. Output writing and end-to-end execution are still pending.
+> Status: Phase 3 is in progress. V1 command parsing, input preparation, the six-stage transformation pipeline, BLAKE3 digest generation, and initial output writing are implemented in source. Progress/retry behavior, Windows ACL enforcement, and runtime verification are still pending.
 
 CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
@@ -22,7 +22,8 @@ CFM is deliberately **non-reversible**. It is not encryption, compression, or a 
 - Production random sampling uses the approved `rand` crate; tests can inject scripted random values.
 - All six transformation stages and BLAKE3-256 digest generation are implemented.
 - Initial unit tests cover CLI parsing, input handling, and core transformation-stage behavior.
-- Output writing, path/collision handling, permissions, progress reporting, and retry behavior remain unimplemented.
+- Output path normalization, parent-directory creation, collision-safe writing, digest serialization, and interactive collision prompts are implemented.
+- Windows ACL enforcement, progress reporting, and retry behavior remain pending.
 - No Cargo build, formatting check, or test execution has been performed yet.
 
 ## Version scope
@@ -78,7 +79,7 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-V1 text and file command parsing, input preparation, random sampling, and digest transformation are implemented in source. The commands are not yet end-to-end operational because output handling and progress/retry behavior are pending. V2 folder mode is specified but not implemented.
+V1 text and file command parsing, input preparation, random sampling, and digest transformation are implemented in source. The commands are connected through output writing, but are not yet considered operationally verified: progress/retry behavior, Windows ACL enforcement, and Cargo build/test execution remain pending. V2 folder mode is specified but not implemented.
 
 ## Randomness
 
