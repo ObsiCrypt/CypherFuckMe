@@ -248,7 +248,7 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
             return Ok(DestinationDecision::Ready(destination));
         }
 
-        println!("Output file already exists.\n");
+        println!("{}", terminal::colorize("Output file already exists.\n", terminal::Color::Warning, false));
         println!("{}", terminal::colorize("[A] Choose another location", terminal::Color::Information, false));
         println!("{}", terminal::colorize("[B] Skip", terminal::Color::Information, false));
         println!("{}", terminal::colorize("[C] Rename", terminal::Color::Information, false));
@@ -319,12 +319,12 @@ fn fast_rename(existing: &Path) -> PathBuf {
 
 fn retry_or_exit(error: &str, attempt: usize) -> bool {
     if attempt >= MAX_ATTEMPTS {
-        println!("Operation failed.\n\nError: {error}");
+        println!("{}", terminal::colorize(&format!("Operation failed.\n\nError: {error}"), terminal::Color::Error, false));
         return false;
     }
 
-    println!("Operation failed.\n");
-    println!("Error: {error}\n");
+    println!("{}", terminal::colorize("Operation failed.\n", terminal::Color::Error, false));
+    println!("{}", terminal::colorize(&format!("Error: {error}\n"), terminal::Color::Error, false));
     println!("{}", terminal::colorize("[A] Retry", terminal::Color::Information, false));
     println!("{}", terminal::colorize("[B] Exit", terminal::Color::Information, false));
 
