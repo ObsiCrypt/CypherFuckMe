@@ -190,9 +190,7 @@ mod tests {
         let path = write_digest(&directory.join("acl-check"), &"a".repeat(64))
             .expect("write output with Windows ACL");
 
-        let identity = Command::new("whoami")
-            .output()
-            .expect("run whoami");
+        let identity = Command::new("whoami").output().expect("run whoami");
         assert!(identity.status.success());
         let account = String::from_utf8_lossy(&identity.stdout).trim().to_owned();
 
