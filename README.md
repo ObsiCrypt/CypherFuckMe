@@ -99,6 +99,7 @@ CFM uses the Rust rand crate. It does not use a crate named random and does not 
 - Existing output files are never overwritten.
 - Collision choices are Choose another location, Skip, or Rename. Rename offers Custom Name and Fast Rename; Fast Rename uses the first free numeric suffix such as (1), (2), and so on.
 - Output directories are created and collisions are resolved before progress begins.
+- Empty text and zero-byte files are rejected before the progress bar starts. For valid V1 inputs, the bar starts before full input materialization; it remains at 0% during input reading, advances equally across the six algorithm stages to 99.99%, and reaches 100% only after the output is written and permissions are applied.
 - Relative output paths resolve from the process Current Working Directory.
 - Original input files are never modified.
 - Empty text, zero-byte V1 files, and empty aggregate V2 input are rejected before progress begins.
@@ -121,6 +122,19 @@ CFM uses the Rust rand crate. It does not use a crate named random and does not 
 - Output is one file named after the input directory by default, placed in the Current Working Directory unless --output supplies another destination.
 
 The existing V2 rules are recorded in [V2 Directory Specification](docs/V2_DIRECTORY_SPECIFICATION.md). They are intentionally out of scope until V1 is complete.
+
+## Build and test
+
+Requires a stable Rust toolchain with Cargo (Rust 2024 edition support).
+
+~~~bash
+cargo build --release
+cargo test --all-targets --locked
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+~~~
+
+The release executable is produced under `target/release/` (`cypherfuckme.exe` on Windows). GitHub Actions runs the same validation gates on Ubuntu and Windows.
 
 ## Documentation
 
