@@ -116,11 +116,55 @@ fn step_one<R: RandomSource, C: FnMut() -> bool>(
             break;
         }
 
+        if let Some(fast_forwarded) =
+            fast_forward_zero_pair_suffix(&bits, remaining, is_cancelled)?
+        {
+            bits = fast_forwarded;
+            break;
+        }
+
         bits = reduce_runs_once_with_cancel(&bits, is_cancelled)?;
         remaining -= 1;
     }
 
     Ok(bits)
+}
+
+fn fast_forward_zero_pair_suffix<C: FnMut() -> bool>(
+    bits: &[u8],
+    remaining: usize,
+    is_cancelled: &mut C,
+) -> Result<Option<Vec<u8>>, String> {
+    if bits.len() < 2 || bits[bits.len() - 2..] != [0, 0] {
+        return Ok(None);
+    }
+
+    for (index, pair) in bits[..bits.len() - 1].windows(2).enumerate() {
+        if index % 4096 == 0 {
+            check_cancelled(is_cancelled)?;
+        }
+        if pair[0] == pair[1] {
+            return Ok(None);
+        }
+    }
+
+    let passes_to_single_zero = bits.len() - 1;
+    if remaining >= passes_to_single_zero {
+        let extra_passes = remaining - passes_to_single_zero;
+        return Ok(Some(vec![(extra_passes % 2) as u8]));
+    }
+
+    let output_len = bits.len() - remaining;
+    let prefix_len = output_len - 1;
+    let mut output = Vec::with_capacity(output_len);
+    for (index, bit) in bits[..prefix_len].iter().enumerate() {
+        if index % 4096 == 0 {
+            check_cancelled(is_cancelled)?;
+        }
+        output.push(if remaining % 2 == 1 { *bit ^ 1 } else { *bit });
+    }
+    output.push(0);
+    Ok(Some(output))
 }
 
 fn is_alternating<C: FnMut() -> bool>(bits: &[u8], is_cancelled: &mut C) -> Result<bool, String> {
@@ -413,6 +457,19 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn step_one_fast_forwards_large_alternating_prefix_with_zero_pair_suffix() {
+        let length = 100_000usize;
+        let mut bits: Vec<u8> = (0..length - 2).map(|index| (index % 2) as u8).collect();
+        bits.extend([0, 0]);
+
+        let mut random = crate::random::test_support::ScriptedRandom::new([length]);
+        assert_eq!(
+            step_one(bits, &mut random, &mut || false).expect("suffix cycle should complete"),
+            vec![1]
+        );
     }
 
     #[test]
