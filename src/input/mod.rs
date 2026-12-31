@@ -2,5 +2,6 @@
 
 //! Input acquisition for text and individual files in V1.
 
+pub mod directory;
 pub mod file;
 pub mod text;
