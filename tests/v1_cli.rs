@@ -185,22 +185,29 @@ fn text_mode_creates_missing_directory_for_trailing_separator_destination() {
 }
 
 #[test]
-fn zero_byte_file_is_rejected_without_creating_output() {
+fn zero_byte_file_is_rejected_without_creating_output_or_progress() {
     let directory = fixture_dir("empty-file");
     let source = directory.join("empty.bin");
     let output_path = directory.join("result.cypherfuckme");
     fs::write(&source, []).unwrap();
 
-    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
         .arg("file")
         .arg(&source)
         .arg("--output")
         .arg(directory.join("result"))
-        .output()
-        .expect("run CFM");
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start CFM");
+    child.stdin.take().unwrap().write_all(b"B\\n").unwrap();
+    let output = child.wait_with_output().expect("wait for CFM");
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Empty input is not allowed."));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Empty input is not allowed."));
+    assert!(!stdout.contains('%'));
     assert!(!output_path.exists());
     fs::remove_dir_all(directory).unwrap();
 }
