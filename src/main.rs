@@ -49,6 +49,18 @@ fn main() -> ExitCode {
         }
     };
 
+    match &command {
+        cli::Command::Help => {
+            println!("{}", cli::help_text());
+            return ExitCode::SUCCESS;
+        }
+        cli::Command::Version => {
+            println!("cypherfuckme {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        _ => {}
+    }
+
     for attempt in 1..=MAX_ATTEMPTS {
         if is_cancelled() {
             return cancelled_exit();
@@ -250,6 +262,9 @@ fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String>
             default_name.set_extension(output::OUTPUT_EXTENSION);
             let destination = resolve_v1_output(output, &default_name);
             Ok((bytes, destination))
+        }
+        cli::Command::Help | cli::Command::Version => {
+            unreachable!("help and version return before processing")
         }
         cli::Command::Folder {
             input: path,
