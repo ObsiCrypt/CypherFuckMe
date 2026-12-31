@@ -274,8 +274,8 @@ fn retry_or_exit(error: &str) -> bool {
 
     match prompt_choice("Choose an option: ", &['A', 'B']) {
         Ok('A') => true,
-        Ok('B') | Err(_) => false,
-        _ => unreachable!(),
+        Ok('B') => false,
+        Err(_) => false,
     }
 }
 
