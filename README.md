@@ -95,32 +95,6 @@ cypherfuckme 0.1.0
 
 **Installation is complete.** You can use CFM directly from this folder. You do not need to move the executable or configure PATH.
 
-### Optional — run CFM from any PowerShell folder
-
-If you want to type `cypherfuckme.exe` without opening its installation folder:
-
-1. Move the extracted folder to a permanent location, for example:
-
-```text
-%LOCALAPPDATA%\Programs\CypherFuckMe
-```
-
-2. Add that folder to your Windows **user PATH**:
-   - Open Windows Settings and search for **Edit environment variables for your account**.
-   - Select `Path` under User variables, then choose **Edit**.
-   - Select **New** and add:
-
-```text
-%LOCALAPPDATA%\Programs\CypherFuckMe
-```
-
-3. Close and reopen PowerShell.
-4. Verify:
-
-```powershell
-cypherfuckme.exe --version
-```
-
 ---
 
 ## Fast installation — Linux
@@ -144,33 +118,6 @@ chmod +x "$HOME/.local/opt/cypherfuckme/cypherfuckme"
 ```
 
 **Installation is complete.** You can run CFM using its full path.
-
-### Optional — run CFM from any terminal directory
-
-To make the short command `cypherfuckme` available:
-
-```bash
-mkdir -p "$HOME/.local/bin"
-ln -sf "$HOME/.local/opt/cypherfuckme/cypherfuckme" "$HOME/.local/bin/cypherfuckme"
-```
-
-If `$HOME/.local/bin` is not already in your PATH, add this line to your shell profile (for example, `~/.bashrc`):
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-Reload the profile:
-
-```bash
-source ~/.bashrc
-```
-
-Then verify:
-
-```bash
-cypherfuckme --version
-```
 
 ---
 
@@ -197,8 +144,6 @@ Run these examples in PowerShell from the folder containing `cypherfuckme.exe).
 .\cypherfuckme.exe --version
 ```
 
-If you added CFM to PATH, use `cypherfuckme.exe` instead of the current-folder form `.\cypherfuckme.exe`.
-
 ---
 
 ## Quick start — Linux
@@ -222,12 +167,6 @@ If you followed the fast installation steps, run CFM using its full executable p
 ```bash
 "$HOME/.local/opt/cypherfuckme/cypherfuckme" --help
 "$HOME/.local/opt/cypherfuckme/cypherfuckme" --version
-```
-
-If you added `$HOME/.local/bin` to PATH, use the short command:
-
-```bash
-cypherfuckme --help
 ```
 
 ---
@@ -269,9 +208,7 @@ cypherfuckme file <input-file> --output <path>
 | Environment | Run the executable |
 |---|---|
 | Windows PowerShell, current folder | `.\cypherfuckme.exe` |
-| Windows PowerShell, configured PATH | `cypherfuckme.exe` |
 | Linux, current folder | `./cypherfuckme` |
-| Linux, configured PATH | `cypherfuckme` |
 
 The examples above use the correct executable name and invocation syntax for each operating system. On Windows, PowerShell does not automatically execute a program from the current directory without the `.` prefix.
 
