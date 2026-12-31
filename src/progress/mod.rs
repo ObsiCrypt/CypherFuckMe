@@ -99,7 +99,7 @@ mod tests {
     fn progress_line_has_fixed_width_and_two_decimal_places() {
         let line = render_line(50.0, true);
         let bar = line
-            .trim_start_matches('\\r')
+            .trim_start_matches('\r')
             .split(']')
             .next()
             .expect("bar segment")
