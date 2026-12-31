@@ -14,7 +14,7 @@ Project: Cypher Fuck Me (CFM)
 
 ## Phase 2 — Decision closure and specification alignment
 
-**Status: documentation baseline recorded.**
+**Status: completed.**
 
 The user's decisions for V1 and V2-specific behavior are captured in the decision register and normative specifications.
 
