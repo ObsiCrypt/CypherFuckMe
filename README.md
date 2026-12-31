@@ -77,11 +77,7 @@ File mode:
 cypherfuckme file "C:\path\image.png" --output "C:\results\image.cypherfuckme"
 ~~~
 
-V2 folder mode:
-
-~~~powershell
-cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
-~~~
+Output directory mode (V1): pass an existing directory, or a not-yet-existing directory with a trailing separator, as the required `--output` value. Text mode then uses `output.cypherfuckme`; file mode uses the source filename with its extension replaced.
 
 V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, cancellation, output collision handling, output-directory defaults, and output permissions are implemented. V1 acceptance work is continuing: deterministic edge-case coverage, full CLI collision/retry/cancellation coverage, and platform verification are being expanded. V2 is frozen; its existing experimental folder code is not part of the current acceptance target.
 
