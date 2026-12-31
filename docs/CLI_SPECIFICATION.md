@@ -130,7 +130,11 @@ Use the V1 progress-bar behavior for all modes, including V2 folder mode:
 - Skipped operations do not show a progress bar.
 - Empty effective input is rejected before the bar starts.
 - Output collision is resolved before the bar starts.
-- V2 has one global bar covering the full directory operation, including permission preflight, traversal, input reading/aggregation, the six algorithm stages, and output writing. Use the same V1 progress policy; do not create per-file bars.
+- V1 starts the bar after non-empty/readable input and output-collision preflight, but before full text/file input materialization.
+- The bar remains at 0% while input bytes are materialized; no separate I/O percentage weight is assigned.
+- Each of the six algorithm stages advances the bar by approximately one sixth; Step Six completes at 99.99%.
+- Output writing and permission application occur at 99.99%; only a successful completed output advances the bar to 100%.
+- V2's global-bar behavior is frozen and is not part of current V1 work.
 
 ## Success
 
