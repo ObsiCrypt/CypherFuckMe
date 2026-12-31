@@ -201,7 +201,7 @@ mod tests {
         assert!(acl.status.success());
         let acl_text = String::from_utf8_lossy(&acl.stdout);
         assert!(acl_text.contains(&account), "{acl_text}");
-        assert!(acl_text.contains("(GR,GW,DE)"), "{acl_text}");
+        assert!(acl_text.contains("(R,W,D)"), "{acl_text}");
         assert!(
             acl_text.contains("Everyone:(R)") || acl_text.contains("*S-1-1-0:(R)"),
             "{acl_text}"
