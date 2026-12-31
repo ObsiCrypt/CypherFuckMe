@@ -63,6 +63,124 @@ See [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md) for the normative
 - Hex addition: add a uniformly selected hexadecimal value 0–F to the digit's numeric value; encode the sum as exactly two uppercase hexadecimal characters (7 + 4 = 11 decimal = 0B).
 - Prime replacement: 1→7, 2→13, 3→17, 4→19, 5→23, 6→29, 7→31, 8→37, 9→41.
 
+## Installation and first use
+
+Choose the installation method for your operating system. V1 currently targets **64-bit Linux (x86_64)** and **64-bit Windows (x86_64)** in its release workflow.
+
+### 1. Download a prebuilt release (recommended)
+
+A public release is not published yet. Once the `v0.1.0` GitHub Release is published, open the repository's [Releases page](https://github.com/ObsiCrypt/CypherFuckMe/releases) and download the package for your operating system:
+
+- **Linux:** `cypherfuckme-linux-x86_64.tar.gz`
+- **Windows:** `cypherfuckme-windows-x86_64.zip`
+
+Verify the downloaded archive against its accompanying SHA-256 checksum before using it.
+
+#### Linux installation
+
+Open a terminal in the directory where the archive was downloaded, then run:
+
+~~~bash
+mkdir -p "$HOME/.local/bin/cypherfuckme"
+tar -xzf cypherfuckme-linux-x86_64.tar.gz -C "$HOME/.local/bin/cypherfuckme"
+chmod +x "$HOME/.local/bin/cypherfuckme/cypherfuckme"
+"$HOME/.local/bin/cypherfuckme/cypherfuckme" --version
+~~~
+
+You can run the executable using its full path as shown above. To run `cypherfuckme` from any terminal location, add `$HOME/.local/bin/cypherfuckme` to your PATH.
+
+#### Windows installation
+
+1. In File Explorer, right-click `cypherfuckme-windows-x86_64.zip` and select **Extract All**.
+2. Move the extracted `cypherfuckme.exe` to a permanent folder, for example `%LOCALAPPDATA%\\Programs\\CypherFuckMe\\`.
+3. Open PowerShell and run:
+
+~~~powershell
+& "$env:LOCALAPPDATA\Programs\CypherFuckMe\cypherfuckme.exe" --version
+~~~
+
+You can also add that folder to your Windows user PATH to run `cypherfuckme` from any PowerShell window.
+
+### 2. Build and install from source
+
+Use this method if the release package is not available yet, or if you want to compile the program yourself. Install the stable Rust toolchain with Cargo first.
+
+Clone the repository:
+
+~~~bash
+git clone https://github.com/ObsiCrypt/CypherFuckMe.git
+cd CypherFuckMe
+~~~
+
+Build and run the tests:
+
+~~~bash
+cargo build --release --locked
+cargo test --all-targets --locked
+~~~
+
+The executable will be created at:
+
+- **Linux:** `target/release/cypherfuckme`
+- **Windows:** `target\\release\\cypherfuckme.exe`
+
+You can run it directly from the repository:
+
+~~~bash
+# Linux
+./target/release/cypherfuckme --help
+
+# Windows PowerShell
+.\target\release\cypherfuckme.exe --help
+~~~
+
+### 3. Understand what happens when you run CFM
+
+Every operation follows the same six-stage pipeline. You provide text or one file; CFM does not modify the original input.
+
+| Stage | What CFM does |
+|---|---|
+| Input | Converts text to UTF-8 bytes, or reads a file as its original raw bytes. |
+| Step One | Converts each maximal run of equal binary bits into one bit, repeating the transformation for the selected number of iterations. |
+| Step Two | Splits the resulting bit stream into groups of up to 8 bits and converts each group to decimal. |
+| Step Three | Splits the decimal digits into groups of 3; divides complete groups by 4 using integer division and leaves a short final group unchanged. |
+| Step Four | Replaces every digit with a random digit from 1 to 9 that is different from the original. |
+| Step Five | Randomly applies one of six operations to each digit: keep, lowercase, uppercase, hexadecimal addition, delete, or prime replacement. |
+| Step Six | Calculates a BLAKE3-256 digest of the exact Step Five output. |
+
+The final file contains **64 lowercase hexadecimal characters** and uses the `.cypherfuckme` extension. Because the pipeline intentionally loses information and ends with a cryptographic digest, the original input cannot be reconstructed. This is a transformation/fingerprinting experiment, **not encryption** and not a way to protect confidential files.
+
+### 4. Run your first operation
+
+After installation, open a terminal or PowerShell window and run one of these commands.
+
+Text example:
+
+~~~bash
+cypherfuckme text "Hello World" --output "hello-result.cypherfuckme"
+~~~
+
+File example (Linux):
+
+~~~bash
+cypherfuckme file "/home/user/Documents/photo.png" --output "/home/user/cfm-output/photo.cypherfuckme"
+~~~
+
+File example (Windows PowerShell):
+
+~~~powershell
+cypherfuckme file "C:\Users\YourName\Documents\photo.png" --output "C:\Users\YourName\cfm-output\photo.cypherfuckme"
+~~~
+
+The `--output` argument is required. It can identify a filename or an output directory. CFM creates missing parent directories, enforces the `.cypherfuckme` extension, and never overwrites an existing file. If the destination already exists, the program asks whether to choose another location, skip, or rename the output.
+
+Useful commands:
+
+~~~bash
+cypherfuckme --help
+cypherfuckme --version
+~~~
+
 ## CLI contract
 
 Help and version:
@@ -86,7 +204,7 @@ cypherfuckme file "C:\path\image.png" --output "C:\results\image.cypherfuckme"
 
 Output directory mode (V1): pass an existing directory, or a not-yet-existing directory with a trailing separator, as the required `--output` value. Text mode then uses `output.cypherfuckme`; file mode uses the source filename with its extension replaced.
 
-V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, cancellation, output collision handling, output-directory defaults, and output permissions are implemented. V1 acceptance work is continuing: deterministic edge-case coverage, full CLI collision/retry/cancellation coverage, and platform verification are being expanded. V2 is frozen; its existing experimental folder code is not part of the current acceptance target.
+V1 text and file command parsing, input preparation, random sampling, digest transformation, progress, retry, cancellation, output collision handling, output-directory defaults, and output permissions are implemented and platform-tested. V2 is frozen; its existing experimental folder code is not part of the V1 acceptance target.
 
 ## Randomness
 
