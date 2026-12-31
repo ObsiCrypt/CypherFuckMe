@@ -88,7 +88,7 @@ fn main() -> ExitCode {
         let (prepared_input, requested_output) = match prepare_command(&command) {
             Ok(prepared) => prepared,
             Err(error) => {
-                if is_cancelled() {
+                if is_cancelled() || error == "Operation cancelled by user." {
                     return cancelled_exit();
                 }
                 if !retry_or_exit(&error, attempt) {
@@ -108,7 +108,7 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             Err(error) => {
-                if is_cancelled() {
+                if is_cancelled() || error == "Operation cancelled by user." {
                     return cancelled_exit();
                 }
                 if !retry_or_exit(&error, attempt) {
@@ -498,7 +498,7 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
         Ok('A') => true,
         Ok('B') => false,
         Ok(_) => false,
-        Err(_) if is_cancelled() => {
+        Err(error) if is_cancelled() || error == "Operation cancelled by user." => {
             println!(
                 "{}",
                 terminal::colorize(
@@ -538,6 +538,9 @@ fn prompt_line(prompt: &str) -> Result<String, String> {
         let result = match io::stdin().read_line(&mut input) {
             Ok(0) => Err("Input stream closed.".to_owned()),
             Ok(_) => Ok(input),
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {
+                Err("Operation cancelled by user.".to_owned())
+            }
             Err(error) => Err(format!("Unable to read terminal input: {error}")),
         };
         let _ = sender.send(result);
