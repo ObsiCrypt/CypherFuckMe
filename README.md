@@ -6,11 +6,18 @@ Project: Cypher Fuck Me (CFM)
 
 **A Rust-first, intentionally lossy data-transformation CLI.**
 
-> Status: Phase 2 documentation baseline recorded. Source implementation has not started.
+> Status: Phase 3 Rust project foundation started. The current source tree is scaffolding only; CFM is not yet operational.
 
 CFM accepts direct text, one arbitrary file, or (in V2) one directory tree. It transforms the selected input bytes through six defined stages and writes one BLAKE3-256 digest to a file with the .cypherfuckme extension.
 
 CFM is deliberately **non-reversible**. It is not encryption, compression, or a secure data-protection mechanism.
+
+## Current implementation status
+
+- Cargo package and initial Rust module layout have been created.
+- `rand` and `blake3` dependencies are declared.
+- CLI behavior, input acquisition, transformation, output handling, permissions, and progress reporting are not implemented yet.
+- No build or executable tests have been run in this phase so far.
 
 ## Version scope
 
@@ -45,7 +52,7 @@ See [Algorithm Specification](docs/ALGORITHM_SPECIFICATION.md) for the normative
 - Hex addition: add a uniformly selected hexadecimal value 0–F to the digit's numeric value; encode the sum as exactly two uppercase hexadecimal characters (7 + 4 = 11 decimal = 0B).
 - Prime replacement: 1→7, 2→13, 3→17, 4→19, 5→23, 6→29, 7→31, 8→37, 9→41.
 
-## CLI concept
+## CLI contract
 
 Text mode:
 
@@ -65,7 +72,7 @@ V2 folder mode:
 cypherfuckme folder "C:\MyProject" --output "C:\Results\MyProject.cypherfuckme"
 ~~~
 
-The folder command accepts one directory and aggregates all eligible file bytes into one stream before running the same six-stage pipeline once.
+These are the approved target commands; they are not yet implemented in the current scaffold.
 
 ## Randomness
 
