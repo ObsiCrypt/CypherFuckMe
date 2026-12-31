@@ -161,7 +161,11 @@ fn file_mode_uses_source_filename_when_output_is_a_directory() {
 fn text_mode_creates_missing_directory_for_trailing_separator_destination() {
     let directory = fixture_dir("trailing-separator");
     let output_directory = directory.join("new").join("nested");
-    let destination = format!("{}{}", output_directory.display(), std::path::MAIN_SEPARATOR);
+    let destination = format!(
+        "{}{}",
+        output_directory.display(),
+        std::path::MAIN_SEPARATOR
+    );
 
     let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
         .args(["text", "hello", "--output", &destination])
@@ -196,8 +200,7 @@ fn zero_byte_file_is_rejected_without_creating_output() {
         .expect("run CFM");
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stdout)
-        .contains("Empty input is not allowed."));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Empty input is not allowed."));
     assert!(!output_path.exists());
     fs::remove_dir_all(directory).unwrap();
 }
@@ -281,14 +284,24 @@ fn collision_choose_another_location_forces_extension_and_creates_parent() {
         .spawn()
         .expect("start CFM");
     let input = format!("A\n{}\n", alternate.display());
-    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
     let output = child.wait_with_output().expect("wait for CFM");
 
     assert!(output.status.success());
     assert_eq!(fs::read_to_string(&existing).unwrap(), "preserve-me");
     assert!(is_digest(
-        &fs::read_to_string(directory.join("new").join("nested").join("chosen.cypherfuckme"))
-            .expect("read alternate output")
+        &fs::read_to_string(
+            directory
+                .join("new")
+                .join("nested")
+                .join("chosen.cypherfuckme")
+        )
+        .expect("read alternate output")
     ));
     fs::remove_dir_all(directory).unwrap();
 }
