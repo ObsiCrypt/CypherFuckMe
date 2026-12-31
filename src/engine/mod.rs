@@ -69,6 +69,7 @@ fn check_cancelled<C: FnMut() -> bool>(is_cancelled: &mut C) -> Result<(), Strin
     }
 }
 
+#[cfg(test)]
 fn bytes_to_bits(input: &[u8]) -> Vec<u8> {
     bytes_to_bits_with_cancel(input, &mut || false).expect("non-cancelled bit conversion")
 }
@@ -143,6 +144,7 @@ fn is_alternating<C: FnMut() -> bool>(
     Ok(true)
 }
 
+#[cfg(test)]
 fn reduce_runs_once(bits: &[u8]) -> Vec<u8> {
     reduce_runs_once_with_cancel(bits, &mut || false)
         .expect("non-cancelled run reduction")
@@ -181,6 +183,7 @@ fn reduce_runs_once_with_cancel<C: FnMut() -> bool>(
     Ok(next)
 }
 
+#[cfg(test)]
 fn step_two(bits: &[u8]) -> String {
     step_two_with_cancel(bits, &mut || false).expect("non-cancelled Step Two")
 }
@@ -203,6 +206,7 @@ fn step_two_with_cancel<C: FnMut() -> bool>(
     Ok(output)
 }
 
+#[cfg(test)]
 fn step_three(decimal: &str) -> String {
     step_three_with_cancel(decimal, &mut || false).expect("non-cancelled Step Three")
 }
