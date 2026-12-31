@@ -82,5 +82,5 @@ CypherFuckMe/
 - No external CLI parser dependency is used.
 - Windows output ACLs use the Windows inbox whoami and icacls utilities; Unix file permissions use standard-library permission APIs.
 - Cargo.lock records the resolved dependency graph for reproducible builds.
-- .github/workflows/rust-ci.yml validates both supported CI platforms and builds optimized binaries.
+- .github/workflows/rust-ci.yml validates both supported CI platforms, builds optimized binaries, packages platform archives, and verifies SHA-256 checksums.
 - .github/workflows/release-v1.yml validates matching version tags, builds Linux/Windows x86_64 packages, generates SHA-256 checksums, and publishes GitHub Releases.
