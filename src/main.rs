@@ -11,6 +11,8 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::time::Duration;
 
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 const MAX_ATTEMPTS: usize = 2;
@@ -136,8 +138,8 @@ fn main() -> ExitCode {
             return cancelled_exit();
         }
 
-        match output::write_digest(&destination, &digest) {
-            Ok(path) => {
+        match write_digest_with_collision(&destination, &digest, &mut bar) {
+            Ok(Some(path)) => {
                 if let Err(error) = bar.finish() {
                     eprintln!(
                         "Operation failed.\n\nError: Unable to finish progress display: {error}"
@@ -148,16 +150,12 @@ fn main() -> ExitCode {
                 println!("Output: {}", path.display());
                 return ExitCode::SUCCESS;
             }
-            Err(error) => {
+            Ok(None) => {
+                println!("Operation skipped.");
+                return ExitCode::SUCCESS;
+            }
+            Err(message) => {
                 let _ = bar.clear();
-                let message = match error {
-                    output::OutputError::AlreadyExists(path) => {
-                        format!("Output file already exists: {}", path.display())
-                    }
-                    output::OutputError::Io(error) => {
-                        format!("Unable to create output file: {error}")
-                    }
-                };
                 if is_cancelled() {
                     return cancelled_exit();
                 }
@@ -169,6 +167,35 @@ fn main() -> ExitCode {
     }
 
     ExitCode::from(1)
+}
+
+fn write_digest_with_collision(
+    initial_destination: &Path,
+    digest: &str,
+    bar: &mut progress::ProgressBar,
+) -> Result<Option<PathBuf>, String> {
+    let mut destination = initial_destination.to_path_buf();
+    loop {
+        match output::write_digest(&destination, digest) {
+            Ok(path) => return Ok(Some(path)),
+            Err(output::OutputError::AlreadyExists(_)) => {
+                bar.clear()
+                    .map_err(|error| format!("Unable to update progress: {error}"))?;
+                match resolve_destination(&destination)? {
+                    DestinationDecision::Ready(next) => {
+                        destination = next;
+                        *bar = progress::ProgressBar::new();
+                        bar.set(99.99)
+                            .map_err(|error| format!("Unable to update progress: {error}"))?;
+                    }
+                    DestinationDecision::Skipped => return Ok(None),
+                }
+            }
+            Err(output::OutputError::Io(error)) => {
+                return Err(format!("Unable to create output file: {error}"));
+            }
+        }
+    }
 }
 
 fn prepare_command(command: &cli::Command) -> Result<(Vec<u8>, PathBuf), String> {
@@ -303,7 +330,12 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
     match prompt_choice("Choose an option: ", &['A', 'B']) {
         Ok('A') => true,
         Ok('B') => false,
-        Ok(_) | Err(_) => false,
+        Ok(_) => false,
+        Err(_) if is_cancelled() => {
+            println!("Operation cancelled by user.");
+            false
+        }
+        Err(_) => false,
     }
 }
 
@@ -314,15 +346,31 @@ fn prompt_line(prompt: &str) -> Result<String, String> {
 
     print!("{prompt}");
     io::stdout().flush().map_err(|error| error.to_string())?;
-    let mut input = String::new();
-    io::stdin()
-        .read_line(&mut input)
-        .map_err(|error| format!("Unable to read terminal input: {error}"))?;
 
-    if is_cancelled() {
-        return Err("Operation cancelled by user.".to_owned());
+    // Read on a worker so the main thread can observe Ctrl+C even when stdin
+    // is waiting for a line on Windows or Unix.
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut input = String::new();
+        let result = io::stdin()
+            .read_line(&mut input)
+            .map(|_| input)
+            .map_err(|error| format!("Unable to read terminal input: {error}"));
+        let _ = sender.send(result);
+    });
+
+    loop {
+        if is_cancelled() {
+            return Err("Operation cancelled by user.".to_owned());
+        }
+        match receiver.recv_timeout(Duration::from_millis(50)) {
+            Ok(result) => return result,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                return Err("Unable to read terminal input.".to_owned());
+            }
+        }
     }
-    Ok(input)
 }
 
 fn prompt_choice(prompt: &str, allowed: &[char]) -> Result<char, String> {
