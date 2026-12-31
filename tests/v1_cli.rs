@@ -453,3 +453,29 @@ fn missing_input_can_be_retried_after_the_source_becomes_available() {
     assert!(is_digest(&fs::read_to_string(output_path).unwrap()));
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn help_flag_displays_v1_usage_and_exits_successfully() {
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("--help")
+        .output()
+        .expect("run CFM help");
+
+    assert!(output.status.success());
+    let help = String::from_utf8_lossy(&output.stdout);
+    assert!(help.contains("cypherfuckme text"));
+    assert!(help.contains("cypherfuckme file"));
+    assert!(help.contains("--output"));
+    assert!(!help.contains("cypherfuckme folder"));
+}
+
+#[test]
+fn version_flag_displays_the_package_version() {
+    let output = Command::new(env!("CARGO_BIN_EXE_cypherfuckme"))
+        .arg("--version")
+        .output()
+        .expect("run CFM version");
+
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout).contains(env!("CARGO_PKG_VERSION")));
+}
