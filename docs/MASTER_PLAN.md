@@ -26,22 +26,23 @@ Completed:
 - Created the Cargo package manifest and initial Rust module layout.
 - Declared `rand` and `blake3` dependencies.
 - Implemented parsing for the approved V1 `text` and `file` command forms.
-- Implemented UTF-8 text-to-byte preparation.
-- Implemented raw-byte reading for individual files.
-- Added initial unit tests for CLI parsing, UTF-8 conversion, raw-byte preservation, and empty-input rejection.
+- Implemented UTF-8 text-to-byte preparation and raw-byte file reading.
+- Added initial unit tests for CLI parsing and input preparation.
+- Added a production random source using the approved `rand` crate and an injectable scripted source for tests.
+- Implemented the six-stage transformation pipeline, including BLAKE3-256 digest generation.
+- Added initial deterministic tests for bit conversion, run reduction, decimal conversion, division groups, digit replacement, Step Five operations, and primality.
 
 Remaining:
-- Integrate bounded random sampling and deterministic test injection.
-- Implement the six-stage transformation engine and BLAKE3 hashing.
 - Implement safe output creation, extension normalization, collision handling, and permissions.
 - Implement terminal progress reporting and retry/cancellation behavior.
+- Connect the complete V1 CLI flow to output writing.
 - Build and run formatting, compilation, and tests in a suitable Rust environment.
 
-The CLI currently validates and acquires V1 input, but it does not transform or write output yet. It is not a complete operational application. No Cargo build or test execution has been performed in this environment.
+The algorithm and input layers are implemented in source, but the CLI does not yet write the digest to the requested output file. The application is not yet end-to-end operational. No Cargo build or test execution has been performed in this environment.
 
-## Phase 4 — Pipeline implementation
+## Phase 4 — Pipeline validation and hardening
 
-Implement Steps One through Six as isolated, testable components. Preserve the exact stage order and validate intermediate results with deterministic test vectors.
+Validate Steps One through Six against the normative specification with deterministic test vectors, boundary cases, and property checks. Correct any implementation/specification mismatches before release.
 
 ## Phase 5 — V1 validation
 
