@@ -6,8 +6,6 @@
 use std::io::{self, Write};
 
 const BAR_WIDTH: usize = 20;
-const ALGORITHM_PROGRESS_END: f64 = 99.99;
-
 pub struct ProgressBar {
     unicode: bool,
     finished: bool,
