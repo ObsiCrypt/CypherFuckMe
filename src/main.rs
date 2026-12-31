@@ -138,7 +138,12 @@ fn main() -> ExitCode {
             Ok(Some(path)) => {
                 if let Err(error) = bar.finish() {
                     eprintln!(
-                        "Operation failed.\n\nError: Unable to finish progress display: {error}"
+                        "{}",
+                        terminal::colorize(
+                            &format!("Operation failed.\n\nError: Unable to finish progress display: {error}"),
+                            terminal::Color::Error,
+                            true
+                        )
                     );
                     return ExitCode::from(1);
                 }
@@ -147,7 +152,7 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             Ok(None) => {
-                println!("Operation skipped.");
+                println!("{}", terminal::colorize("Operation skipped.", terminal::Color::Information, false));
                 return ExitCode::SUCCESS;
             }
             Err(message) => {
@@ -244,9 +249,9 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
         }
 
         println!("Output file already exists.\n");
-        println!("[A] Choose another location");
-        println!("[B] Skip");
-        println!("[C] Rename");
+        println!("{}", terminal::colorize("[A] Choose another location", terminal::Color::Information, false));
+        println!("{}", terminal::colorize("[B] Skip", terminal::Color::Information, false));
+        println!("{}", terminal::colorize("[C] Rename", terminal::Color::Information, false));
         let choice = prompt_choice("Choose an option: ", &['A', 'B', 'C'])?;
 
         match choice {
@@ -265,8 +270,8 @@ fn resolve_destination(requested: &Path) -> Result<DestinationDecision, String> 
             }
             'B' => return Ok(DestinationDecision::Skipped),
             'C' => {
-                println!("[1] Custom Name");
-                println!("[2] Fast Rename");
+                println!("{}", terminal::colorize("[1] Custom Name", terminal::Color::Information, false));
+                println!("{}", terminal::colorize("[2] Fast Rename", terminal::Color::Information, false));
                 let rename_choice = prompt_choice("Choose an option: ", &['1', '2'])?;
                 destination = if rename_choice == '1' {
                     let name = prompt_line("Enter a filename: ")?;
@@ -320,8 +325,8 @@ fn retry_or_exit(error: &str, attempt: usize) -> bool {
 
     println!("Operation failed.\n");
     println!("Error: {error}\n");
-    println!("[A] Retry");
-    println!("[B] Exit");
+    println!("{}", terminal::colorize("[A] Retry", terminal::Color::Information, false));
+    println!("{}", terminal::colorize("[B] Exit", terminal::Color::Information, false));
 
     match prompt_choice("Choose an option: ", &['A', 'B']) {
         Ok('A') => true,
@@ -375,7 +380,7 @@ fn prompt_choice(prompt: &str, allowed: &[char]) -> Result<char, String> {
         let trimmed = input.trim();
         let mut chars = trimmed.chars();
         let Some(choice) = chars.next() else {
-            println!("Invalid choice. Please try again.");
+            println!("{}", terminal::colorize("Invalid choice. Please try again.", terminal::Color::Warning, false));
             continue;
         };
         if chars.next().is_none() {
@@ -384,7 +389,7 @@ fn prompt_choice(prompt: &str, allowed: &[char]) -> Result<char, String> {
                 return Ok(normalized);
             }
         }
-        println!("Invalid choice. Please try again.");
+        println!("{}", terminal::colorize("Invalid choice. Please try again.", terminal::Color::Warning, false));
     }
 }
 
@@ -393,6 +398,6 @@ fn is_cancelled() -> bool {
 }
 
 fn cancelled_exit() -> ExitCode {
-    println!("Operation cancelled by user.");
+    println!("{}", terminal::colorize("Operation cancelled by user.", terminal::Color::Warning, false));
     ExitCode::from(1)
 }
