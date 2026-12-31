@@ -98,18 +98,17 @@ fn main() -> ExitCode {
         }
 
         let mut random = random::ThreadRandom;
-        let digest = match engine::transform_with_progress(
+        let mut progress_error = None;
+        let digest = match engine::transform_with_progress_and_cancel(
             &bytes,
             &mut random,
             |stage| {
-                if is_cancelled() {
-                    return Err("Operation cancelled by user.".to_owned());
-                }
                 let percent = (stage as f64 / 6.0) * 99.99;
-                bar.set(percent).map_err(|error| {
-                    format!("Unable to update progress: {error}")
-                })
+                if let Err(error) = bar.set(percent) {
+                    progress_error = Some(format!("Unable to update progress: {error}"));
+                }
             },
+            is_cancelled,
         ) {
             Ok(digest) => digest,
             Err(error) => {
@@ -123,6 +122,14 @@ fn main() -> ExitCode {
                 continue;
             }
         };
+
+        if let Some(error) = progress_error {
+            let _ = bar.clear();
+            if attempt == MAX_ATTEMPTS || !retry_or_exit(&error) {
+                return ExitCode::from(1);
+            }
+            continue;
+        }
 
         if is_cancelled() {
             let _ = bar.clear();
