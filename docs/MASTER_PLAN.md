@@ -24,26 +24,28 @@ The user's decisions for V1 and V2-specific behavior are captured in the decisio
 
 Completed:
 - Created the Cargo package manifest and initial Rust module layout.
-- Declared `rand` and `blake3` dependencies.
+- Declared `rand`, `blake3`, and `ctrlc` dependencies.
 - Implemented parsing for the approved V1 `text` and `file` command forms.
 - Implemented UTF-8 text-to-byte preparation and raw-byte file reading.
 - Added initial unit tests for CLI parsing and input preparation.
 - Added a production random source using the approved `rand` crate and an injectable scripted source for tests.
 - Implemented the six-stage transformation pipeline, including BLAKE3-256 digest generation.
 - Added initial deterministic tests for bit conversion, run reduction, decimal conversion, division groups, digit replacement, Step Five operations, and primality.
-- Implemented a 20-character terminal progress renderer with two-decimal percentages, Unicode/ASCII rendering, and immediate in-place updates.
-- Added stage-completion callbacks to the six-stage engine and connected progress updates to the V1 command flow.
-- Corrected the Step Five hexadecimal-addition deterministic test expectation.
+- Implemented a fixed-width terminal progress renderer and six-stage progress callbacks.
+- Added complete-operation retry orchestration with a maximum of two attempts.
+- Retry re-runs input preparation, output path checks, the full algorithm, and output writing; each attempt creates a fresh production RNG.
+- Moved output-directory creation and collision resolution before progress initialization.
+- Added Ctrl+C signal registration and cooperative cancellation checks in long-running transformation loops.
+- Added a deterministic cancellation test and corrected the Step Five hexadecimal-addition test expectation.
 
 Remaining:
-- Complete progress lifecycle ordering so collision resolution and empty-input validation always happen before the bar starts, and skipped operations never display a bar.
-- Implement full retry behavior, including complete-operation restart with fresh random values and a new progress bar.
-- Implement immediate Ctrl+C cancellation behavior.
+- Improve and verify Ctrl+C behavior while blocked in interactive terminal input on all target platforms.
+- Handle output-file collision races between preflight and atomic creation by re-entering collision resolution without unnecessary work where feasible.
 - Complete platform-specific output permission enforcement, including Windows ACL behavior.
 - Validate and harden the connected V1 CLI flow.
 - Build and run formatting, compilation, and tests in a suitable Rust environment.
 
-The progress renderer and six-stage progress callbacks are now present and connected. The current integration still needs lifecycle hardening: collision prompts occur after transformation/progress has begun, contrary to the normative ordering. Retry, cancellation, Windows ACL enforcement, and runtime verification remain pending. No Cargo build or test execution has been performed in this environment.
+The retry and error-handling flow is implemented in source. Input is re-prepared on every attempt, output collisions are resolved before the progress bar starts, and a retry starts a fresh transformation with a new random source. Ctrl+C sets a cancellation flag, which the engine checks during Step One, Step Four, Step Five, and between stages. Platform behavior and compilation remain unverified. No Cargo build or test execution has been performed in this environment.
 
 ## Phase 4 — Pipeline validation and hardening
 
